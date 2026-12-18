@@ -1,0 +1,126 @@
+services:
+  napcat:
+    image: ghcr.io/xueyuanpang-google/napcat:v4.18.42
+    container_name: agent-qq-napcat
+    restart: unless-stopped
+    shm_size: "1gb"
+    ports:
+      - "127.0.0.1:6099:6099"
+    environment:
+      TZ: Asia/Shanghai
+      # 镜像入口会对 /app 递归 chown；用 root 保证 NapCat 能读取 Agent 生成的文件。
+      NAPCAT_UID: "0"
+      NAPCAT_GID: "0"
+      WEBUI_TOKEN: ${NAPCAT_WEBUI_TOKEN:-}
+      MODE: reverse_ws
+      ONEBOT_URL: ws://nonebot:8080/onebot/v11/ws
+    volumes:
+      - ./data/napcat/qq:/app/.config/QQ
+      - ./data/napcat/config:/app/napcat/config
+      - agent-output:/app/output
+    networks: [agent-qq]
+
+  nonebot:
+    build:
+      context: ./nonebot
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+    container_name: agent-qq-nonebot
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      GATEWAY_BASE_URL: http://gateway:8002
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/onebot/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    depends_on:
+      gateway:
+        condition: service_healthy
+    networks: [agent-qq]
+
+  agent-py:
+    build:
+      context: ..
+      dockerfile: deploy/agent.Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
+    container_name: agent-qq-agent
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      AGENT_HOST: 0.0.0.0
+      GATEWAY_CONFIG_PATH: /app/config/gateway.docker.yaml
+      GATEWAY_BASE_URL: http://gateway:8002
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:-}
+      AGENT_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      SECRET_ENCRYPTION_KEY: ${SECRET_ENCRYPTION_KEY:-}
+      SECRET_DB_PATH: /app/data/secrets.db
+    volumes:
+      - agent-data:/app/data
+      - agent-output:/app/output
+      - ../config:/app/config
+    networks: [agent-qq]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/gateway.Dockerfile
+      target: runtime
+    container_name: agent-qq-gateway
+    restart: unless-stopped
+    command: ["node", "dist/index.js", "/app/config/gateway.docker.yaml"]
+    environment:
+      TZ: Asia/Shanghai
+      GATEWAY_AUTH_TOKEN: ${GATEWAY_AUTH_TOKEN:-}
+      ADMIN_AUTH_PATH: /app/data/admin-auth.json
+      ENABLE_DOCKER_CONTROLS: ${ENABLE_DOCKER_CONTROLS:-false}
+      NAPCAT_WEBUI_URL: http://napcat:6099
+      NAPCAT_WEBUI_PORT: "6099"
+      NAPCAT_WEBUI_CONFIG: /app/napcat-config/webui.json
+      NAPCAT_WEBUI_TOKEN: ${NAPCAT_WEBUI_TOKEN:-}
+      SEARCH_PROVIDER: ${SEARCH_PROVIDER:-auto}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      SERPER_API_KEY: ${SERPER_API_KEY:-}
+      AMAP_KEY: ${AMAP_KEY:-}
+    volumes:
+      - ../config:/app/config
+      - gateway-plugins:/app/plugins
+      - gateway-data:/app/data
+      - ./data/napcat/config:/app/napcat-config:ro
+      - mcp-data:/app/data/sandbox
+      - agent-output:/app/output
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      agent-py:
+        condition: service_started
+    networks: [agent-qq]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8002/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+networks:
+  agent-qq:
+    name: agent-qq
+
+volumes:
+  agent-data:
+  agent-output:
+  mcp-data:
+  gateway-plugins:
+  gateway-data:

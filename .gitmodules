@@ -1,0 +1,4 @@
+[submodule "third_party/NapCatQQ"]
+	path = third_party/NapCatQQ
+	url = https://github.com/XingYunStar/NapCatQQ.git
+	ignore = untracked

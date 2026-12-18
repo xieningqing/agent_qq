@@ -1,0 +1,56 @@
+agent:
+  base_url: http://agent-py:8000
+  timeout_ms: 120000
+  auth_token: ${GATEWAY_AUTH_TOKEN}
+  heartbeat:
+    interval_seconds: 5
+    failure_threshold: 3
+nonebot:
+  enabled: true
+  url: http://nonebot:8080
+  token: ${GATEWAY_AUTH_TOKEN}
+server:
+  host: 0.0.0.0
+  http_port: 8002
+  auth_token: ${GATEWAY_AUTH_TOKEN}
+permission:
+  owner_qq: []
+  whitelist: []
+  base_tools:
+    - get_weather
+    - get_time
+    - web_search
+    - map_search
+    - map_route
+    - duckduckgo__search
+    - duckduckgo__fetch_content
+    - duckduckgo__expand_link
+  disabled_tools: []
+  group_policy: {}
+  user_policy: {}
+rate_limit:
+  window_seconds: 60
+  max_requests: 20
+daily_token_budget: 200000
+mcp_servers:
+  - name: duckduckgo
+    transport: stdio
+    command: duckduckgo-mcp-server
+    args:
+      - --fetch-backend
+      - auto
+    allowed_tiers:
+      - owner
+      - authorized
+      - public
+    group_visibility: public
+    enabled: true
+scheduled_tasks: []
+plugins_dir: /app/plugins
+onebot:
+  ws_port: 3001
+  ws_path: /onebot
+  access_token: ""
+session_idle_timeout:
+  private_seconds: 1800
+  group_seconds: 600

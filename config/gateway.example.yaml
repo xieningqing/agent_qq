@@ -1,0 +1,43 @@
+agent:
+  base_url: http://127.0.0.1:8000
+  timeout_ms: 60000
+  auth_token: ""
+  heartbeat:
+    interval_seconds: 5
+    failure_threshold: 3
+onebot:
+  ws_port: 3001
+  ws_path: /onebot
+  access_token: ""
+server:
+  http_port: 8002
+  host: 127.0.0.1
+  auth_token: ""
+permission:
+  owner_qq: []
+  whitelist: []
+  base_tools:
+    - get_weather
+    - get_time
+  disabled_tools: []
+  group_policy: {}
+  user_policy: {}
+rate_limit:
+  window_seconds: 60
+  max_requests: 20
+daily_token_budget: 200000
+session_idle_timeout:
+  private_seconds: 1800
+  group_seconds: 600
+mcp_servers:
+  - name: sysfile
+    transport: stdio
+    endpoint: mcp-servers/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js
+    args:
+      - data/sandbox
+    allowed_tiers:
+      - owner
+    group_visibility: public
+    enabled: true
+scheduled_tasks: []
+plugins_dir: plugins

@@ -1,0 +1,20 @@
+[project]
+name = "agent-qq-nonebot"
+version = "0.1.0"
+description = "Thin OneBot bridge for agent-qq"
+requires-python = ">=3.11"
+dependencies = [
+  "nonebot2[fastapi,httpx,websockets]>=2.4.0,<3",
+  "nonebot-adapter-onebot>=2.4.0,<3",
+  "httpx>=0.27,<1",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["nonebot_bridge*"]
+
+[tool.nonebot]
+plugins = ["nonebot_bridge"]

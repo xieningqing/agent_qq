@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2120" height="760" viewBox="0 0 2120 760">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06102B"/>
+      <stop offset="0.54" stop-color="#101C50"/>
+      <stop offset="1" stop-color="#2D176A"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.34"/>
+      <stop offset="0.46" stop-color="#6366F1" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#06102B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.52" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#A5F3FC"/>
+      <stop offset="1" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C7D2FE"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5EEAD4"/>
+      <stop offset="0.58" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#C084FC" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="dots" width="54" height="54" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.8" fill="#93C5FD" opacity="0.3"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="18" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="textGlow" x="-20%" y="-30%" width="140%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="blur"/>
+      <feFlood flood-color="#60A5FA" flood-opacity="0.22"/>
+      <feComposite in2="blur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="bannerClip">
+      <rect width="2120" height="760" rx="140"/>
+    </clipPath>
+  </defs>
+
+  <rect width="2120" height="760" rx="140" fill="url(#bg)"/>
+  <g clip-path="url(#bannerClip)">
+    <rect width="2120" height="760" fill="url(#dots)" opacity="0.28"/>
+    <circle cx="490" cy="380" r="620" fill="url(#halo)"/>
+    <circle cx="160" cy="60" r="260" fill="#22D3EE" opacity="0.14"/>
+    <circle cx="1960" cy="700" r="420" fill="#7C3AED" opacity="0.24"/>
+    <g fill="none" stroke="#93C5FD" opacity="0.14">
+      <circle cx="462" cy="386" r="362" stroke-width="3"/>
+      <circle cx="462" cy="386" r="440" stroke-width="3" stroke-dasharray="4 20"/>
+      <path d="M 1690 80 C 1830 190 1930 300 2040 520" stroke-width="3"/>
+      <path d="M 1760 70 C 1890 180 1980 280 2080 470" stroke-width="3"/>
+    </g>
+
+    <g transform="translate(462 386) scale(1.26)">
+      <circle r="158" fill="none" stroke="url(#ring)" stroke-width="50" stroke-linecap="round"
+        stroke-dasharray="745 248" transform="rotate(-15)"/>
+      <circle r="206" fill="none" stroke="#A5F3FC" stroke-width="3" stroke-linecap="round"
+        stroke-dasharray="10 20" opacity="0.46" transform="rotate(-15)"/>
+      <path d="M 94 -214 C 102 -148 144 -106 204 -98 C 144 -90 102 -48 94 18 C 86 -48 44 -90 -16 -98 C 44 -106 86 -148 94 -214 Z"
+        fill="url(#star)" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+      <path d="M -126 84 C -122 104 -108 118 -88 122 C -108 126 -122 140 -126 160 C -130 140 -144 126 -164 122 C -144 118 -130 104 -126 84 Z"
+        fill="#A5F3FC" opacity="0.9" filter="url(#soft)"/>
+      <circle cx="-170" cy="-28" r="9" fill="#67E8F9" opacity="0.9"/>
+      <circle cx="146" cy="150" r="7" fill="#C4B5FD" opacity="0.9"/>
+    </g>
+
+    <rect x="34" y="34" width="2052" height="692" rx="108" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4"/>
+  </g>
+
+  <g filter="url(#textGlow)">
+    <text x="792" y="360" text-anchor="start"
+      font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif"
+      font-size="172" font-weight="700" letter-spacing="14"
+      fill="url(#word)">STARLEAP AI</text>
+  </g>
+
+  <text x="804" y="490" text-anchor="start"
+    font-family="'Microsoft YaHei', 'Microsoft YaHei', 'PingFang SC', sans-serif"
+    font-size="64" font-weight="700" letter-spacing="7"
+    fill="#E0F2FE">星跃 AI · 会员与额度服务</text>
+
+  <rect x="806" y="538" width="650" height="12" rx="6" fill="url(#accent)" filter="url(#soft)"/>
+</svg>

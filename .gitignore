@@ -1,0 +1,43 @@
+node_modules/
+mcp-servers/node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+data/
+logs/
+# NapCat 是下载来的第三方程序，不入库；但它的说明文档要进。
+napcat/*
+!napcat/README.md
+.env
+deploy/.env
+config/gateway.yaml
+config/gateway.docker.yaml
+config/agent.yaml
+deploy/admin-auth.backup-*.json
+deploy/*-backup-*.tar.gz
+deploy/*-data-*.tar.gz
+.oil-ui/
+*.local.yaml
+.tools/
+
+# 运行时密钥与本地状态
+config/.secret_key
+config/secrets.db
+config/secrets.db-*
+secrets.db
+secrets.db-*
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# 本地缓存与测试产物
+.tmp/
+.pytest-tmp/
+.pytest_cache/
+.npm-cache/
+*.log
+output/playwright/*.png
+output/playwright/*.json

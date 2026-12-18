@@ -1,0 +1,2731 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QQ Agent 管理台</title>
+<style>
+  :root {
+    --bg: #f5f7f5;
+    --panel: #ffffff;
+    --panel-soft: #f8faf8;
+    --ink: #1c211e;
+    --muted: #657069;
+    --line: #dde3de;
+    --line-strong: #c7d2ca;
+    --accent: #246b4a;
+    --accent-hover: #1f5d40;
+    --accent-soft: #e8f1eb;
+    --accent-ink: #ffffff;
+    --warn: #8b5a18;
+    --warn-soft: #fbf2e2;
+    --err: #a1362e;
+    --err-soft: #f9eae8;
+    --ok: #246b4a;
+    --radius: 6px;
+    --focus: 0 0 0 3px rgba(36, 107, 74, 0.18);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.55 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  button, input, select, textarea { font: inherit; }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px;
+    min-height: 48px; padding: 10px 20px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 8;
+  }
+  header h1 { font-size: 15px; margin: 0; font-weight: 650; letter-spacing: 0; }
+  .status { display: flex; gap: 14px; margin-left: auto; font-size: 12px; color: var(--muted); }
+  .status > span { white-space: nowrap; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); margin-right: 5px; }
+  .dot.ok { background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--err); }
+  main { display: grid; grid-template-columns: 184px minmax(0, 1fr); min-height: calc(100vh - 49px); }
+  nav { padding: 12px 8px; border-right: 1px solid var(--line); background: var(--panel); }
+  nav button {
+    display: block; width: 100%; text-align: left;
+    min-height: 36px; padding: 8px 10px; margin-bottom: 2px;
+    border: 0; border-radius: var(--radius);
+    background: transparent; color: var(--ink);
+    cursor: pointer;
+  }
+  nav button:hover { background: #eff3f0; }
+  nav button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+  section { min-width: 0; padding: 20px; display: none; }
+  section.active { display: block; }
+  h2 { font-size: 15px; margin: 0 0 4px; font-weight: 650; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 14px; max-width: 78ch; }
+  .panel {
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .panelHead { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .panelHead .hint { margin-bottom: 0; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  input, select, textarea {
+    width: 100%; min-height: 36px; padding: 6px 9px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: #fff; color: var(--ink);
+  }
+  input:hover, select:hover, textarea:hover { border-color: #aebdb2; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { min-height: 70px; resize: vertical; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  /* One argument per row, added and removed individually, so a value that
+     contains spaces never has to survive a split. */
+  .argsEditor { display: flex; flex-direction: column; gap: 4px; }
+  .argRow { display: flex; align-items: center; gap: 4px; }
+  .argRow input {
+    flex: 1 1 auto; min-width: 0; min-height: 30px; padding: 3px 7px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+  }
+  .argRow button, .argAdd {
+    flex: 0 0 auto; min-height: 30px; padding: 2px 8px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: #fff; color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1;
+  }
+  .argRow button:hover, .argAdd:hover { background: #eff3f0; color: var(--ink); }
+  .argAdd { align-self: flex-start; }
+  .argsEmpty { color: var(--muted); font-size: 11px; }
+  /* Fixed layout so the command field and the args box keep usable widths
+     instead of being squeezed by the narrower selects in the same row. */
+  .mcpTable { table-layout: fixed; min-width: 1100px; }
+  #mcp .panel { overflow-x: auto; }
+  .mcpTable th:nth-child(1), .mcpTable td:nth-child(1) { width: 88px; }
+  .mcpTable th:nth-child(2), .mcpTable td:nth-child(2) { width: 88px; }
+  .mcpTable th:nth-child(3), .mcpTable td:nth-child(3) { width: 230px; }
+  .mcpTable th:nth-child(4), .mcpTable td:nth-child(4) { width: 210px; }
+  .mcpTable th:nth-child(5), .mcpTable td:nth-child(5) { width: 100px; }
+  .mcpTable th:nth-child(6), .mcpTable td:nth-child(6) { width: 104px; }
+  .mcpTable th:nth-child(7), .mcpTable td:nth-child(7) { width: 112px; }
+  .mcpTable th:nth-child(8), .mcpTable td:nth-child(8) { width: 40px; }
+  .mcpTable th:nth-child(9), .mcpTable td:nth-child(9) { width: 60px; }
+  .launchCell { display: flex; gap: 6px; align-items: flex-start; }
+  .launchCell select { flex: 0 0 auto; width: 64px; padding-left: 4px; padding-right: 2px; }
+  .launchCell input { flex: 1 1 auto; min-width: 0; }
+  input[type="checkbox"] { width: 16px; min-height: 16px; height: 16px; accent-color: var(--accent); }
+  input[type="range"] {
+    min-height: 24px; padding: 0; border: 0; background: transparent;
+    accent-color: var(--accent); cursor: pointer;
+  }
+  button.act {
+    min-height: 36px; padding: 6px 12px;
+    border: 1px solid var(--line-strong); border-radius: var(--radius);
+    background: #fff; color: var(--ink); cursor: pointer;
+  }
+  button.act:hover { background: #eff3f0; }
+  button.act:disabled { cursor: wait; opacity: 0.65; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button.primary:hover { background: var(--accent-hover); }
+  button.danger { color: var(--err); }
+  td .act { white-space: nowrap; }
+  table td:last-child { width: 72px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 650; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #eff2f0; padding: 1px 5px; border-radius: 3px; }
+  .tag { display: inline-block; font-size: 11px; line-height: 18px; padding: 0 7px; border-radius: 10px; background: #eef1ef; color: var(--muted); white-space: nowrap; }
+  .tag.ok { background: var(--accent-soft); color: var(--ok); }
+  .tag.err { background: var(--err-soft); color: var(--err); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .msg { padding: 9px 12px; border-radius: var(--radius); margin-bottom: 12px; font-size: 13px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: var(--accent-soft); color: var(--ok); }
+  .msg.err { background: var(--err-soft); color: var(--err); }
+  .meta { color: var(--muted); font-size: 12px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+  .item .top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .item .top strong { font-size: 13px; }
+  .item .top .sp { margin-left: auto; }
+  .modelCard {
+    min-width: 0; border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px; background: #fff;
+  }
+  .modelCard.activeModel { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+  .cardHead { display: flex; align-items: flex-start; gap: 10px; }
+  .cardToggle {
+    display: flex; align-items: flex-start; gap: 8px;
+    flex: 1 1 auto; min-width: 0;
+    padding: 2px 0; margin: 0; border: 0; background: transparent;
+    color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .cardToggle:hover .cardTitle strong { color: var(--accent); }
+  .chevron {
+    flex: 0 0 auto; width: 8px; height: 8px; margin: 5px 4px 0 2px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform 160ms ease;
+  }
+  .modelCard.collapsed .chevron { transform: rotate(-45deg); }
+  .cardText { min-width: 0; }
+  .cardTitle { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .cardTitle strong { font-size: 14px; }
+  .cardSummary { display: none; margin-top: 3px; color: var(--muted); font-size: 12px; }
+  .modelCard.collapsed .cardSummary { display: block; }
+  .cardBody { margin-top: 14px; }
+  .modelCard.collapsed .cardBody { display: none; }
+  .modelCard.collapsed { padding: 10px 14px; }
+  .modelCard .grid2 { gap: 12px; }
+  .modelList { display: grid; gap: 12px; }
+  .enableControl {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    margin: 0; color: var(--ink); font-size: 12px;
+  }
+  .parameterSection { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .parameterHead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .parameterHead h3 { margin: 0; font-size: 13px; font-weight: 650; }
+  .parameterHead .meta { margin-left: auto; }
+  .parameterGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .parameter { min-width: 0; }
+  .parameterTop { display: flex; align-items: flex-start; gap: 12px; }
+  .parameterTitle { min-width: 0; }
+  .parameterTitle label { margin: 0 0 2px; color: var(--ink); font-size: 13px; font-weight: 600; }
+  .parameterHelp { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .parameterValue {
+    display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto;
+    margin-left: auto; color: var(--muted); font-size: 12px;
+  }
+  .parameterValue input {
+    width: 92px; min-height: 34px; padding: 5px 7px;
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .parameter input[type="range"] { display: block; width: 100%; margin: 8px 0 2px; }
+  .parameterScale { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+  .presetRow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .preset {
+    min-height: 28px; padding: 3px 8px;
+    border: 1px solid var(--line); border-radius: 5px;
+    background: var(--panel-soft); color: var(--muted); cursor: pointer;
+    font-size: 11px;
+  }
+  .preset:hover { border-color: var(--line-strong); color: var(--ink); }
+  .preset[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .parameterWarn { display: none; margin: 8px 0 0; color: var(--warn); font-size: 12px; }
+  .parameterWarn.show { display: block; }
+  .modelResult { display: none; margin-top: 10px; padding: 8px 10px; border-radius: var(--radius); font-size: 12px; }
+  .modelResult.show { display: block; }
+  .modelResult.ok { background: var(--accent-soft); color: var(--ok); }
+  .modelResult.err { background: var(--err-soft); color: var(--err); }
+  .fieldStatus { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; font-size: 12px; }
+  .fieldStatus .meta { font-size: 12px; }
+  .secretRow { display: flex; gap: 8px; align-items: center; }
+  .secretRow input { flex: 1 1 auto; min-width: 0; }
+  .secretRow button.act { flex: 0 0 auto; }
+  [hidden] { display: none !important; }
+  .workspaceHead {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .segmented {
+    display: inline-flex; gap: 2px; padding: 3px;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--panel-soft);
+  }
+  .segmented button {
+    min-height: 30px; padding: 4px 14px;
+    border: 0; border-radius: 5px; background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 13px;
+  }
+  .segmented button:hover { color: var(--ink); }
+  .segmented button[aria-selected="true"] {
+    background: #fff; color: var(--accent); font-weight: 650;
+    box-shadow: 0 1px 2px rgba(24, 35, 28, 0.1);
+  }
+  .segmented .count { color: var(--muted); font-weight: 400; }
+  .segmented button[aria-selected="true"] .count { color: var(--accent); }
+  .workspaceActions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+  .modelGroup {
+    margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line);
+  }
+  .modelGroupHead {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .modelGroupHead strong { font-size: 13px; font-weight: 650; }
+  .modelGroupHead button.act { margin-left: auto; }
+  .modelCardNested {
+    background: var(--panel-soft);
+    box-shadow: none;
+  }
+  .modelCardNested.activeModel {
+    background: #fff;
+  }
+  .modelCardNested.collapsed { padding: 9px 12px; }
+  .parameterToggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--panel-soft);
+  }
+  .parameterToggle strong { display: block; font-size: 13px; }
+  .parameterToggle .meta { display: block; margin-top: 2px; }
+  .switch { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; margin: 0; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .switch input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .switchTrack {
+    position: relative; width: 36px; height: 20px; border-radius: 20px;
+    background: #c8d0ca; transition: background 140ms ease;
+  }
+  .switchTrack::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    box-shadow: 0 1px 2px rgba(24, 35, 28, 0.25);
+    transition: transform 140ms ease;
+  }
+  .switch input:checked + .switchTrack { background: var(--accent); }
+  .switch input:checked + .switchTrack::after { transform: translateX(16px); }
+  .switch input:focus-visible + .switchTrack { box-shadow: var(--focus); }
+  .permissionActionBar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .permissionState {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    min-height: 32px; color: var(--muted); font-size: 12px;
+  }
+  .permissionActionBar .row { margin-left: auto; }
+  .permissionToolbar {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--line);
+  }
+  .permissionToolbar .segmented { flex: 1 1 auto; }
+  .permissionSearch {
+    width: min(100%, 300px); margin-left: auto;
+  }
+  .permissionSearch input { min-height: 34px; }
+  .permissionTable { table-layout: fixed; }
+  .permissionTable th:last-child,
+  .permissionTable td:last-child { width: 142px; }
+  .permissionTable .rowActions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+    flex-wrap: wrap;
+  }
+  .permissionTable .rowActions .act {
+    min-height: 30px; padding: 3px 9px; font-size: 12px;
+  }
+  .permissionEmpty {
+    padding: 34px 12px; color: var(--muted); text-align: center;
+  }
+  .permissionEmpty strong { display: block; margin-bottom: 3px; color: var(--ink); }
+  .toolTagList { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .permissionWarning {
+    color: var(--warn); background: var(--warn-soft);
+    border-radius: var(--radius); padding: 7px 9px;
+  }
+  dialog {
+    width: min(620px, calc(100vw - 24px));
+    max-height: min(780px, calc(100vh - 24px));
+    padding: 0; border: 1px solid var(--line-strong);
+    border-radius: 8px; background: var(--panel); color: var(--ink);
+    box-shadow: 0 18px 55px rgba(24, 35, 28, 0.22);
+  }
+  dialog::backdrop { background: rgba(20, 27, 23, 0.42); }
+  .dialogHead {
+    display: flex; align-items: flex-start; gap: 16px;
+    padding: 16px 18px 14px; border-bottom: 1px solid var(--line);
+  }
+  .dialogHead h3 { margin: 0 0 3px; font-size: 15px; }
+  .dialogHead .meta { margin: 0; }
+  .dialogClose {
+    width: 32px; height: 32px; margin: -4px -5px 0 auto; padding: 0;
+    border: 0; border-radius: var(--radius); background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 22px; line-height: 1;
+  }
+  .dialogClose:hover { background: #eff3f0; color: var(--ink); }
+  .dialogBody { padding: 16px 18px; overflow-y: auto; }
+  .dialogBody .msg { margin-bottom: 12px; }
+  .dialogActions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+    padding: 12px 18px 16px; border-top: 1px solid var(--line);
+  }
+  .fieldHelp { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+  .toolPicker {
+    max-height: 270px; margin-top: 8px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .toolOption {
+    display: grid; grid-template-columns: 18px minmax(0, 1fr) auto;
+    align-items: start; gap: 9px; margin: 0; padding: 9px 10px;
+    border-bottom: 1px solid var(--line); color: var(--ink); cursor: pointer;
+  }
+  .toolOption:last-child { border-bottom: 0; }
+  .toolOption:hover { background: var(--panel-soft); }
+  .toolOption input { margin-top: 2px; }
+  .toolOptionName { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+  .pickerNote {
+    display: flex; flex-direction: column; gap: 3px;
+    padding: 10px 12px; border-top: 1px dashed var(--line);
+    background: var(--warn-soft);
+  }
+  .pickerNote strong { font-size: 12px; color: var(--warn); }
+  .tierChecks { display: flex; flex-direction: column; gap: 4px; }
+  .tierCheck {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin: 0; color: var(--ink); font-size: 12px; cursor: pointer;
+  }
+  .toolOptionMeta {
+    display: block; margin-top: 2px; color: var(--muted);
+    font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; font-size: 12px;
+  }
+  .permissionSearchEmpty {
+    display: none; padding: 24px 12px; color: var(--muted);
+    text-align: center; font-size: 13px;
+  }
+  .sessionMessages { display: flex; flex-direction: column; gap: 10px; }
+  .sessionMessage {
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 9px 11px; background: var(--panel-soft);
+  }
+  .sessionMessage.user { border-left: 3px solid var(--accent); }
+  .sessionMessage.assistant { border-left: 3px solid #7c8b82; }
+  .sessionMessage.system {
+    border-left: 3px solid var(--warn); background: var(--warn-soft);
+  }
+  .sessionMessageHead {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
+  }
+  .sessionMessageHead strong { font-size: 12px; }
+  .sessionMessageHead .meta { margin-left: auto; }
+  .sessionMessageBody {
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    font-size: 13px; line-height: 1.55;
+  }
+  .sessionFacts { margin-top: 10px; padding: 9px 11px; border-radius: var(--radius); }
+  pre { background: #eff2f0; padding: 10px; border-radius: var(--radius); overflow: auto; font-size: 12px; margin: 0; }
+  @media (max-width: 900px) {
+    header { position: static; flex-wrap: wrap; padding: 10px 14px; }
+    .status {
+      width: 100%; margin-left: 0; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    main { display: block; min-height: 0; }
+    nav {
+      position: sticky; top: 0; z-index: 7;
+      display: flex; gap: 4px; overflow-x: auto; padding: 7px 10px;
+      border-right: 0; border-bottom: 1px solid var(--line);
+      scrollbar-width: thin;
+    }
+    nav button {
+      width: auto; flex: 0 0 auto; min-height: 34px;
+      padding: 7px 12px; margin: 0; white-space: nowrap;
+    }
+    section { padding: 16px 12px 24px; }
+    .parameterGrid { grid-template-columns: 1fr; }
+    .panel { padding: 14px; overflow-x: auto; }
+    .permissionTable { min-width: 640px; }
+    #tools table { min-width: 760px; }
+    #tasks table { min-width: 900px; }
+    #memory table { min-width: 840px; }
+    #sessions table { min-width: 560px; }
+  }
+  @media (max-width: 560px) {
+    header h1 { flex: 1 1 100%; }
+    .status { grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+    .parameterTop { display: block; }
+    .parameterValue { margin: 8px 0 0; }
+    .parameterValue input { width: 110px; }
+    .cardHead { gap: 6px; }
+    .enableControl { margin-left: auto; }
+    .permissionActionBar { align-items: stretch; }
+    .permissionActionBar .row { width: 100%; margin-left: 0; }
+    .permissionActionBar .row .act { flex: 1 1 auto; }
+    .permissionToolbar { align-items: stretch; }
+    .permissionToolbar .segmented {
+      width: 100%; overflow-x: auto;
+    }
+    .permissionToolbar .segmented button { flex: 1 0 auto; }
+    .permissionSearch { width: 100%; max-width: none; margin-left: 0; }
+    .permissionToolbar > .act { width: 100%; }
+    .permissionTable { min-width: 0; }
+    .permissionTable thead { display: none; }
+    .permissionTable tbody, .permissionTable tr, .permissionTable td { display: block; width: 100%; }
+    .permissionTable tr {
+      padding: 10px 0; border-bottom: 1px solid var(--line);
+    }
+    .permissionTable tr:last-child { border-bottom: 0; }
+    .permissionTable td {
+      display: grid; grid-template-columns: 86px minmax(0, 1fr);
+      gap: 8px; padding: 5px 0; border: 0;
+    }
+    .permissionTable td::before {
+      content: attr(data-label); color: var(--muted); font-size: 11px;
+    }
+    .permissionTable td:last-child { width: auto; padding-top: 9px; }
+    .permissionTable .rowActions { justify-content: flex-start; }
+    .permissionTable td.permissionEmpty { display: block; padding: 26px 8px; }
+    .permissionTable td.permissionEmpty::before { content: none; }
+    .permissionSearchEmpty { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .switchTrack, .switchTrack::after { transition: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>QQ Agent 管理台</h1>
+  <div class="status">
+    <span><span id="gwDot" class="dot"></span>网关 <span id="gwState">…</span></span>
+    <span><span id="agDot" class="dot"></span>Agent <span id="agState">…</span></span>
+    <span><span id="qqDot" class="dot"></span>QQ <span id="qqState">…</span></span>
+  </div>
+</header>
+
+<main>
+  <nav>
+    <button data-tab="overview" aria-current="true">总览</button>
+    <button data-tab="model">模型</button>
+    <button data-tab="permission">权限</button>
+    <button data-tab="tools">工具与插件</button>
+    <button data-tab="mcp">MCP</button>
+    <button data-tab="tasks">定时任务</button>
+    <button data-tab="memory">记忆</button>
+    <button data-tab="sessions">会话</button>
+  </nav>
+
+  <div>
+    <section id="overview" class="active">
+      <h2>总览</h2>
+      <p class="hint">各模块的实时状态。页面每 10 秒自动刷新一次状态。</p>
+      <div id="overviewMsg" class="msg"></div>
+      <div class="grid2">
+        <div class="panel">
+          <h2>网关</h2>
+          <div id="gwInfo" class="meta">加载中…</div>
+        </div>
+        <div class="panel">
+          <h2>Agent 进程</h2>
+          <div id="agInfo" class="meta">加载中…</div>
+        </div>
+        <div class="panel">
+          <h2>QQ 接入</h2>
+          <div id="qqInfo" class="meta">加载中…</div>
+        </div>
+        <div class="panel">
+          <h2>MCP</h2>
+          <div id="mcpInfo" class="meta">加载中…</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <h2>模型与渠道</h2>
+      <p class="hint">每个渠道包含连接地址和密钥，使用它的模型挂在下面。一个渠道可以放多个模型。</p>
+
+      <div class="panel">
+        <div class="workspaceHead">
+          <div>
+            <strong style="font-size:13px">默认模型决定当前运行使用哪个配置</strong>
+            <div id="modelCount" class="meta" style="margin-top:3px"></div>
+          </div>
+          <div class="workspaceActions">
+            <span id="modelStatus" class="tag">未配置</span>
+            <button class="act primary" id="saveModel" type="button">保存</button>
+          </div>
+        </div>
+        <div id="modelMsg" class="msg"></div>
+        <div id="channelMsg" class="msg"></div>
+
+        <p class="hint">同一服务只需要配置一次；改一次地址或密钥，引用它的模型都会跟着更新。</p>
+        <div id="channelList" class="modelList"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="act" id="addChannel" type="button">添加渠道</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panelHead">
+          <div>
+            <h2>上下文与记忆</h2>
+            <p class="hint">控制一次对话带入多少历史，以及可注入多少长期记忆。</p>
+          </div>
+          <div class="presetRow" style="margin:0 0 0 auto" aria-label="上下文预设">
+            <button class="preset" type="button" data-context-preset="chat">日常聊天</button>
+            <button class="preset" type="button" data-context-preset="long">长对话</button>
+            <button class="preset" type="button" data-context-preset="lean">省额度</button>
+          </div>
+        </div>
+        <div class="parameterGrid">
+          <div class="parameter">
+            <div class="parameterTop">
+              <div class="parameterTitle">
+                <label for="ctxMaxMessages">窗口内最多消息数</label>
+                <p class="parameterHelp">越少，模型越专注；越多，越能记住较早的上下文。</p>
+              </div>
+              <div class="parameterValue">
+                <input id="ctxMaxMessages" type="number" min="1" max="200" step="1" inputmode="numeric">
+                <span>条</span>
+              </div>
+            </div>
+            <input id="ctxMaxMessagesRange" type="range" min="1" max="80" step="1" aria-label="窗口内最多消息数滑杆">
+            <div class="parameterScale"><span>1</span><span>20 常用</span><span>80+</span></div>
+          </div>
+          <div class="parameter">
+            <div class="parameterTop">
+              <div class="parameterTitle">
+                <label for="ctxMaxTokens">窗口 token 预算</label>
+                <p class="parameterHelp">历史、当前问题、工具结果和记忆共用的预算。</p>
+              </div>
+              <div class="parameterValue">
+                <input id="ctxMaxTokens" type="number" min="100" max="200000" step="100" inputmode="numeric">
+                <span>tokens</span>
+              </div>
+            </div>
+            <input id="ctxMaxTokensRange" type="range" min="1000" max="32000" step="500" aria-label="窗口 token 预算滑杆">
+            <div class="parameterScale"><span>1K</span><span>6K 常用</span><span>32K+</span></div>
+          </div>
+          <div class="parameter">
+            <div class="parameterTop">
+              <div class="parameterTitle">
+                <label for="memMaxInject">记忆注入上限</label>
+                <p class="parameterHelp">每次回答最多带入多少长期记忆，应从 token 预算中扣除。</p>
+              </div>
+              <div class="parameterValue">
+                <input id="memMaxInject" type="number" min="0" max="100000" step="100" inputmode="numeric">
+                <span>tokens</span>
+              </div>
+            </div>
+            <input id="memMaxInjectRange" type="range" min="0" max="16000" step="500" aria-label="记忆注入上限滑杆">
+            <div class="parameterScale"><span>关闭</span><span>4K 常用</span><span>16K+</span></div>
+            <p class="parameterWarn" id="memoryBudgetWarn"></p>
+          </div>
+          <div class="parameter">
+            <div class="parameterToggle">
+              <div>
+                <strong>启用长期记忆</strong>
+                <span class="meta">关闭后不再写入或注入记忆，已有记录会保留。</span>
+              </div>
+              <label class="switch" for="memEnabled">
+                <input id="memEnabled" type="checkbox" value="true">
+                <span class="switchTrack" aria-hidden="true"></span>
+                <span id="memEnabledText">启用</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div id="contextMsg" class="msg"></div>
+        <p class="parameterWarn" id="contextWarn"></p>
+        <div class="row" style="margin-top:16px">
+          <button class="act primary" id="saveContext">保存上下文设置</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="permission">
+      <div id="permissionMsg" class="msg"></div>
+      <div class="panel">
+        <div class="permissionToolbar">
+          <div class="segmented" role="tablist" aria-label="权限分类">
+            <button type="button" data-permission-view="users" aria-selected="true">用户权限 <span class="count" id="permissionUserCount">0</span></button>
+            <button type="button" data-permission-view="groups" aria-selected="false">群策略 <span class="count" id="permissionGroupCount">0</span></button>
+            <button type="button" data-permission-view="public" aria-selected="false">Public 工具 <span class="count" id="permissionPublicCount">0</span></button>
+            <button type="button" data-permission-view="switches" aria-selected="false">工具开关 <span class="count" id="permissionSwitchCount">0</span></button>
+          </div>
+          <div class="permissionSearch">
+            <input id="permissionSearch" type="search" placeholder="搜索 QQ 号" aria-label="搜索权限配置">
+          </div>
+          <button class="act primary" id="permissionAdd" type="button">新增用户</button>
+        </div>
+        <div id="permissionUsersPane">
+          <table class="permissionTable">
+            <thead><tr><th style="width:240px">QQ 号</th><th style="width:150px">身份</th><th>工具权限</th><th></th></tr></thead>
+            <tbody id="userRows"></tbody>
+          </table>
+          <div class="permissionSearchEmpty" id="userSearchEmpty">没有匹配的用户</div>
+        </div>
+        <div id="permissionGroupsPane" hidden>
+          <table class="permissionTable">
+            <thead><tr><th style="width:220px">群号</th><th style="width:150px">档位</th><th>可用工具</th><th></th></tr></thead>
+            <tbody id="groupRows"></tbody>
+          </table>
+          <div class="permissionSearchEmpty" id="groupSearchEmpty">没有匹配的群策略</div>
+        </div>
+        <div id="permissionPublicPane" hidden>
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <strong>Public 档工具</strong>
+              <p class="meta" style="margin:3px 0 0">未勾选的工具不会提供给 public 用户。</p>
+            </div>
+            <div class="row">
+              <button class="act" id="selectAllPublicTools" type="button">全部启用</button>
+              <button class="act danger" id="clearPublicTools" type="button">全部禁用</button>
+            </div>
+          </div>
+          <div id="publicToolSelected" class="toolTagList" style="margin-bottom:10px"></div>
+          <div class="toolPicker" id="publicToolList"></div>
+          <div class="permissionSearchEmpty" id="publicToolSearchEmpty">没有匹配的工具</div>
+        </div>
+        <div id="permissionSwitchesPane" hidden>
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <div>
+              <strong>全局工具开关</strong>
+              <p class="meta" style="margin:3px 0 0">关闭后所有档位都不能使用该工具，包括 MCP 工具。这里的设置优先于各档位配置。</p>
+            </div>
+            <div class="row">
+              <button class="act" id="enableAllTools" type="button">全部启用</button>
+              <button class="act danger" id="disableAllTools" type="button">全部禁用</button>
+            </div>
+          </div>
+          <div class="toolPicker" id="toolSwitchList"></div>
+          <div class="permissionSearchEmpty" id="toolSwitchSearchEmpty">没有匹配的工具</div>
+        </div>
+      </div>
+      <div class="permissionActionBar">
+        <div class="permissionState" id="permissionState"></div>
+        <div class="row">
+          <button class="act primary" id="savePermission">保存权限配置</button>
+          <button class="act" id="reloadPermission">重新载入</button>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="permissionDialog" aria-labelledby="permissionDialogTitle">
+      <div class="dialogHead">
+        <div>
+          <h3 id="permissionDialogTitle">新增用户</h3>
+          <p class="meta" id="permissionDialogHint"></p>
+        </div>
+        <button class="dialogClose" id="permissionDialogClose" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="dialogBody">
+        <div id="permissionDialogMsg" class="msg"></div>
+        <div id="permissionDialogFields"></div>
+      </div>
+      <div class="dialogActions">
+        <button class="act" id="permissionDialogCancel" type="button">取消</button>
+        <button class="act primary" id="permissionDialogSave" type="button">保存</button>
+      </div>
+    </dialog>
+
+    <section id="tools">
+      <h2>工具与插件</h2>
+      <p class="hint">这里列出内置工具和插件工具，它们的执行在网关进程里。MCP 工具由 Agent 直接调用，列在 MCP 页。</p>
+      <div id="toolsMsg" class="msg"></div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>名称</th><th style="width:90px">来源</th><th style="width:170px">可用档位</th><th style="width:90px">状态</th><th>参数</th></tr></thead>
+          <tbody id="toolRows"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>插件</h2>
+        <div id="pluginList" class="list"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="act" id="reloadPlugins">重新扫描插件目录</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="mcp">
+      <h2>MCP</h2>
+  <p class="hint">配置在这里编辑，保存后网关会通知 Agent 重新连接，不需要重启。
+    命令可以直接粘贴整条（如 <code>npx -y @modelcontextprotocol/server-filesystem data/sandbox</code>），
+    也可以逐个添加参数；参数值不用再靠空格切，含空格直接填。</p>
+      <div id="mcpMsg" class="msg"></div>
+      <div class="panel">
+        <h2>已连接的 server</h2>
+        <table>
+          <thead><tr><th>工具</th><th style="width:120px">server</th><th style="width:100px">状态</th><th style="width:140px">可用档位</th><th style="width:130px">群内可见性</th></tr></thead>
+          <tbody id="mcpToolRows"></tbody>
+        </table>
+      </div>
+      <div class="panel">
+        <h2>server 配置</h2>
+        <table class="mcpTable">
+          <thead><tr><th>名称</th><th>传输</th><th>命令 / 入口脚本</th><th>参数 args</th><th>工作目录</th><th>可用档位</th><th>群内可见性</th><th>启用</th><th></th></tr></thead>
+          <tbody id="mcpRows"></tbody>
+        </table>
+        <div class="row" style="margin-top:10px">
+          <button class="act" id="addMcp">添加 server</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="act primary" id="saveMcp">保存并重连</button>
+        <button class="act" id="reloadMcp">仅重连</button>
+      </div>
+    </section>
+
+    <section id="tasks">
+      <h2>定时任务</h2>
+      <p class="hint">cron 五段式：分 时 日 月 周，本地时间。任务到点会走一遍 Agent，产物发到目标会话。</p>
+      <div id="tasksMsg" class="msg"></div>
+      <div class="panel">
+        <table>
+          <thead><tr><th style="width:120px">名称</th><th style="width:120px">schedule</th><th style="width:140px">目标会话</th><th>内容</th><th style="width:70px">启用</th><th style="width:150px">上次结果</th><th style="width:60px"></th></tr></thead>
+          <tbody id="taskRows"></tbody>
+        </table>
+        <div class="row" style="margin-top:10px">
+          <button class="act" id="addTask">添加任务</button>
+        </div>
+      </div>
+      <div class="row">
+        <button class="act primary" id="saveTasks">保存任务</button>
+        <button class="act" id="reloadTasks">重新载入</button>
+      </div>
+    </section>
+
+    <section id="memory">
+      <h2>记忆</h2>
+      <p class="hint">私人记忆按 QQ 号隔离，只在私聊写入。QQ 号留空可查看全部记忆，默认每页 20 条。</p>
+      <div id="memoryMsg" class="msg"></div>
+      <div class="panel">
+        <div class="row">
+          <div style="flex:1">
+            <label for="memoryUser">QQ 号</label>
+            <input id="memoryUser" placeholder="留空查看全部">
+          </div>
+          <div style="align-self:flex-end">
+            <button class="act primary" id="loadMemory">查询</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <table>
+          <thead><tr><th style="width:100px">QQ 号</th><th style="width:100px">id</th><th style="width:80px">target</th><th>内容</th><th style="width:90px">来源</th><th style="width:60px"></th></tr></thead>
+          <tbody id="memoryRows"></tbody>
+        </table>
+        <div class="row" style="margin-top:10px">
+          <span id="memoryPageInfo" class="meta">第 1 / 1 页，共 0 条</span>
+          <div class="row" style="margin-left:auto">
+            <button class="act" id="memoryPrev" disabled>上一页</button>
+            <button class="act" id="memoryNext" disabled>下一页</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sessions">
+      <h2>会话</h2>
+      <p class="hint">Agent 进程内的活跃会话窗口。私聊键为 dm:{QQ}，群聊键为 group:{群号}。</p>
+      <div id="sessionsMsg" class="msg"></div>
+      <div class="panel">
+        <table>
+          <thead><tr><th>会话键</th><th style="width:90px">场景</th><th style="width:90px">消息数</th><th style="width:110px">未完成任务</th><th style="width:72px"></th></tr></thead>
+          <tbody id="sessionRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <dialog id="sessionDialog" aria-labelledby="sessionDialogTitle">
+      <div class="dialogHead">
+        <div>
+          <h3 id="sessionDialogTitle">当前窗口</h3>
+          <p class="meta" id="sessionDialogHint"></p>
+        </div>
+        <button class="dialogClose" id="sessionDialogClose" type="button" aria-label="关闭">&times;</button>
+      </div>
+      <div class="dialogBody">
+        <div id="sessionDialogMsg" class="msg"></div>
+        <div id="sessionDialogBody"></div>
+      </div>
+    </dialog>
+  </div>
+</main>
+
+<script>
+const state = {
+  config: null,
+  // Collapsed card ids; new cards start expanded so edits stay visible.
+  collapsedModels: new Set(),
+  collapsedChannels: new Set(),
+  collapseInitialized: false,
+  modelView: "models",
+  permission: null,
+  permissionView: "users",
+  permissionQuery: "",
+  permissionDirty: false,
+  permissionDialog: null,
+  tools: [],
+  mcpTools: [],
+  memoryLoaded: false,
+  memoryPage: 1,
+  memoryPageSize: 20,
+  memoryPageCount: 1,
+};
+
+function show(id, text, kind) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "msg show " + (kind || "ok");
+  // A message about channels must not hide behind the models tab.
+  if (id === "channelMsg" && state.modelView !== "channels") setModelView("channels");
+  if (id === "modelMsg" && state.modelView !== "models") setModelView("models");
+  if (kind === "ok") setTimeout(() => el.classList.remove("show"), 4000);
+}
+
+async function api(path, options) {
+  const opts = { ...(options || {}) };
+  const token = adminToken();
+  if (token) {
+    opts.headers = { ...(opts.headers || {}), authorization: "Bearer " + token };
+  }
+  const res = await fetch(path, opts);
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = { raw: text }; }
+  if (res.status === 401) {
+    throw new Error("未授权：网关设置了 auth_token，请在 URL 上带 ?access_token=… 打开本页");
+  }
+  if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+  return data;
+}
+
+// The gateway requires server.auth_token once it is set. Persisting it in
+// sessionStorage means the operator pastes the token into the URL once and the
+// page keeps working across reloads, without putting it in every request URL.
+function adminToken() {
+  try {
+    const fromUrl = new URL(location.href).searchParams.get("access_token");
+    if (fromUrl) {
+      sessionStorage.setItem("agentAdminToken", fromUrl);
+      return fromUrl;
+    }
+    return sessionStorage.getItem("agentAdminToken") || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function splitList(value) {
+  return String(value || "").split(",").map(s => s.trim()).filter(Boolean);
+}
+
+// Splits a command line the way a shell would, so quoted args survive:
+// npx -y "@scope/server" "some dir" -> ["npx", "-y", "@scope/server", "some dir"]
+function parseCommandLine(line) {
+  const out = [];
+  let cur = "";
+  let quote = null;
+  let started = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quote) {
+      if (ch === "\\" && i + 1 < line.length && (line[i + 1] === quote || line[i + 1] === "\\")) {
+        cur += line[++i];
+      } else if (ch === quote) {
+        quote = null;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"' || ch === "'") {
+      quote = ch;
+      started = true;
+    } else if (/\s/.test(ch)) {
+      if (started) { out.push(cur); cur = ""; started = false; }
+    } else {
+      cur += ch;
+      started = true;
+    }
+  }
+  if (started) out.push(cur);
+  return out;
+}
+
+function activateTab(tab, updateUrl = true) {
+  const target = document.querySelector('nav button[data-tab="' + tab + '"]');
+  if (!target) return;
+  document.querySelectorAll("nav button").forEach(b => b.removeAttribute("aria-current"));
+  target.setAttribute("aria-current", "true");
+  document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+  document.getElementById(tab).classList.add("active");
+  if (updateUrl) {
+    const url = new URL(location.href);
+    url.searchParams.set("tab", tab);
+    history.replaceState(null, "", url);
+  }
+  if (tab === "memory" && !state.memoryLoaded) loadMemoryPage(1);
+  target.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => activateTab(btn.dataset.tab));
+});
+
+const requestedTab = new URL(location.href).searchParams.get("tab");
+if (requestedTab) activateTab(requestedTab, false);
+
+async function loadStatus() {
+  let heartbeat = null;
+  try {
+    const health = await api("/health");
+    heartbeat = health.agent_heartbeat || null;
+    document.getElementById("gwDot").className = "dot ok";
+    document.getElementById("gwState").textContent = "正常";
+    document.getElementById("gwInfo").innerHTML =
+      "工具数：<b>" + health.tools + "</b><br>" +
+      "registry_version：<code>" + health.registry_version + "</code><br>" +
+      "运行时长：" + health.uptime_s + " 秒<br>" +
+      "心跳：" + heartbeatText(heartbeat);
+  } catch (e) {
+    document.getElementById("gwDot").className = "dot err";
+    document.getElementById("gwState").textContent = "不可用";
+  }
+
+  let agentOk = heartbeat ? heartbeat.status === "healthy" : false;
+  try {
+    const status = await api("/v1/agent/status");
+    heartbeat = status.heartbeat || heartbeat;
+    const heartbeatOk = !!heartbeat?.running;
+    agentOk = heartbeatOk;
+    const h = status.health || {};
+    document.getElementById("agDot").className = "dot " + (heartbeatOk ? "ok" : "err");
+    document.getElementById("agState").textContent = heartbeatOk ? "已启动" : "未启动";
+    document.getElementById("agInfo").innerHTML =
+      "启动状态：" + agentStartText(heartbeat) + "<br>" +
+      "模型：<code>" + (h.model || "-") + "</code><br>" +
+      "模型 / 渠道：" + (h.llm_models ?? "-") + " / " + (h.llm_channels ?? "-") + "<br>" +
+      "模型密钥：" + (h.llm_configured ? "<span class='tag ok'>已配置</span>" : "<span class='tag err'>未配置</span>") + "<br>" +
+      "活跃会话：<b>" + (h.sessions || 0) + "</b><br>" +
+      "MCP 工具：<b>" + (h.mcp_tools || 0) + "</b><br>" +
+      "心跳：" + heartbeatText(heartbeat);
+    const tools = (status.mcp && status.mcp.tools) || [];
+    state.mcpTools = tools;
+    document.getElementById("mcpInfo").innerHTML = tools.length
+      ? tools.length + " 个工具，来自 " + new Set(tools.map(t => t.server)).size + " 个 server<br>" +
+        tools.filter(t => !t.available).length + " 个不可用"
+      : "未连接任何 server";
+    renderMcpTools((status.mcp && status.mcp.tools) || []);
+  } catch (e) {
+    const heartbeatUnhealthy = heartbeat?.status === "unhealthy";
+    document.getElementById("agDot").className = "dot err";
+    document.getElementById("agState").textContent = heartbeatUnhealthy ? "未启动" : "连接异常";
+    document.getElementById("agInfo").innerHTML =
+      "启动状态：" + agentStartText(heartbeat) + "<br>" +
+      "心跳：" + heartbeatText(heartbeat) + "<br>" +
+      "无法读取详情：" + esc(e.message);
+    document.getElementById("mcpInfo").textContent = "无法连接 Agent";
+  }
+
+  const qqOk = await checkQq();
+  document.getElementById("qqDot").className = "dot " + (qqOk ? "ok" : "err");
+  document.getElementById("qqState").textContent = qqOk ? "已连接" : "未连接";
+  document.getElementById("qqInfo").innerHTML = qqOk
+    ? "OneBot 已连接，可以收发消息。"
+    : "OneBot 尚未连接。需要启动 NapCat 并登录 QQ，然后在 NapCat 里添加正向 WebSocket，端口 3001，路径 /onebot。";
+  return agentOk;
+}
+
+function heartbeatText(heartbeat) {
+  if (!heartbeat) return "等待首次探测";
+  if (heartbeat.status === "healthy") return "<span class='tag ok'>正常</span>";
+  if (heartbeat.status === "unhealthy") {
+    return "<span class='tag err'>失联</span> " +
+      "连续失败 " + heartbeat.consecutive_failures + " 次";
+  }
+  return "<span class='tag warn'>探测中</span>";
+}
+
+function agentStartText(heartbeat) {
+  if (!heartbeat) return "<span class='tag warn'>检测中</span>";
+  if (heartbeat.running || heartbeat.status === "healthy") {
+    return "<span class='tag ok'>已启动</span>";
+  }
+  if (heartbeat.status === "unhealthy") {
+    return "<span class='tag err'>未启动</span>";
+  }
+  return "<span class='tag warn'>启动中</span>";
+}
+
+async function checkQq() {
+  try {
+    const health = await api("/health");
+    if (health.onebot_connected !== undefined) return !!health.onebot_connected;
+    return false;
+  } catch (e) { return false; }
+}
+
+function renderMcpTools(tools) {
+  const body = document.getElementById("mcpToolRows");
+  if (!tools.length) {
+    body.innerHTML = "<tr><td colspan='5' class='meta'>没有已连接的 MCP 工具</td></tr>";
+    return;
+  }
+  body.innerHTML = tools.map(t => "<tr>" +
+    "<td><code>" + esc(t.name) + "</code></td>" +
+    "<td>" + esc(t.server) + "</td>" +
+    "<td>" + (t.available ? "<span class='tag ok'>可用</span>" : "<span class='tag err'>离线</span>") + "</td>" +
+    "<td>" + esc((t.tiers || []).join(", ")) + "</td>" +
+    "<td>" + esc(t.group_visibility) + "</td>" +
+    "</tr>").join("");
+}
+
+function esc(v) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+async function loadConfig() {
+  state.config = await api("/v1/config");
+  const p = state.config.permission || {};
+  state.permission = {
+    owner_qq: [...(p.owner_qq || [])],
+    whitelist: [...(p.whitelist || [])],
+    base_tools: [...(p.base_tools || [])],
+    disabled_tools: [...(p.disabled_tools || [])],
+    user_policy: Object.fromEntries(
+      Object.entries(p.user_policy || {}).map(([qq, policy]) => [
+        qq,
+        { disabled_tools: [...(policy?.disabled_tools || [])] },
+      ])
+    ),
+    group_policy: Object.fromEntries(
+      Object.entries(p.group_policy || {}).map(([groupId, policy]) => [
+        groupId,
+        {
+          tier: policy.tier || "public",
+          tools: Array.isArray(policy.tools) ? [...policy.tools] : null,
+        },
+      ])
+    ),
+  };
+  state.permissionDirty = false;
+  renderPermission();
+  renderMcpRows(state.config.mcp_servers || []);
+  renderTaskRows(state.config.scheduled_tasks || []);
+  await renderPlugins();
+}
+
+function permissionTools() {
+  const registryTools = (state.tools || []).map(tool => ({
+    name: tool.name,
+    description: tool.description || "",
+    tiers: tool.tiers || [],
+    source: tool.source || "gateway",
+    available: tool.available !== false,
+  }));
+  const known = new Set(registryTools.map(tool => tool.name));
+  for (const tool of state.mcpTools || []) {
+    if (known.has(tool.name)) continue;
+    registryTools.push({
+      name: tool.name,
+      description: (tool.server ? "MCP / " + tool.server : "MCP 工具"),
+      tiers: tool.tiers || [],
+      source: "mcp",
+      available: tool.available !== false,
+    });
+    known.add(tool.name);
+  }
+  for (const name of state.permission?.base_tools || []) {
+    if (!known.has(name)) {
+      registryTools.push({ name, description: "当前配置中的工具", tiers: [], source: "config", available: true });
+      known.add(name);
+    }
+  }
+  for (const policy of Object.values(state.permission?.group_policy || {})) {
+    for (const name of policy.tools || []) {
+      if (!known.has(name)) {
+        registryTools.push({ name, description: "群策略中的工具", tiers: [], source: "config", available: true });
+        known.add(name);
+      }
+    }
+  }
+  return registryTools.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function toolsForTier(tier) {
+  return permissionTools().filter(tool =>
+    !tool.tiers?.length || tool.tiers.includes(tier)
+  );
+}
+
+/** Tools hidden from a tier, with the tiers that do allow them. */
+function toolsBlockedForTier(tier) {
+  return permissionTools()
+    .filter(tool => tool.tiers?.length && !tool.tiers.includes(tier))
+    .map(tool => ({ ...tool, enabledFor: tool.tiers }));
+}
+
+function permissionToolName(name) {
+  const tool = permissionTools().find(item => item.name === name);
+  return tool ? tool.name : name;
+}
+
+function permissionToolTags(tools, emptyText) {
+  if (tools === null) return "<span class='meta'>" + esc(emptyText || "档位默认") + "</span>";
+  if (!tools?.length) return "<span class='meta'>不允许任何工具</span>";
+  return "<span class='toolTagList'>" + tools.map(name =>
+    "<code title='" + esc(name) + "'>" + esc(permissionToolName(name)) + "</code>"
+  ).join("") + "</span>";
+}
+
+function permissionMatches(query, values) {
+  if (!query) return true;
+  const needle = query.toLowerCase();
+  return values.some(value => String(value || "").toLowerCase().includes(needle));
+}
+
+function markPermissionDirty() {
+  state.permissionDirty = true;
+  renderPermissionState();
+}
+
+function renderPermissionState() {
+  const el = document.getElementById("permissionState");
+  if (state.permissionDirty) {
+    el.innerHTML = "<span class='tag warn'>有未保存的改动</span>";
+  } else {
+    el.innerHTML = "<span class='tag ok'>已与网关配置同步</span>";
+  }
+}
+
+function renderPermission() {
+  if (!state.permission) return;
+  const query = state.permissionQuery;
+  const owners = state.permission.owner_qq || [];
+  const authorized = state.permission.whitelist || [];
+  const groupPolicy = state.permission.group_policy || {};
+  const baseTools = state.permission.base_tools || [];
+
+  document.getElementById("permissionUserCount").textContent = owners.length + authorized.length;
+  document.getElementById("permissionGroupCount").textContent = Object.keys(groupPolicy).length;
+  document.getElementById("permissionPublicCount").textContent = baseTools.length;
+  document.getElementById("permissionSwitchCount").textContent =
+    (state.permission.disabled_tools || []).length;
+  document.querySelectorAll("[data-permission-view]").forEach(button => {
+    button.setAttribute("aria-selected", String(button.dataset.permissionView === state.permissionView));
+  });
+  document.getElementById("permissionUsersPane").hidden = state.permissionView !== "users";
+  document.getElementById("permissionGroupsPane").hidden = state.permissionView !== "groups";
+  document.getElementById("permissionPublicPane").hidden = state.permissionView !== "public";
+  document.getElementById("permissionSwitchesPane").hidden = state.permissionView !== "switches";
+  document.getElementById("permissionAdd").textContent =
+    state.permissionView === "users" ? "新增用户" :
+      state.permissionView === "groups" ? "新增群策略" : "工具开关";
+  document.getElementById("permissionAdd").hidden =
+    state.permissionView === "public" || state.permissionView === "switches";
+  document.getElementById("permissionSearch").placeholder =
+    state.permissionView === "users" ? "搜索 QQ 号" :
+      state.permissionView === "groups" ? "搜索群号或档位" : "搜索工具名称或说明";
+
+  renderPermissionUsers(owners, authorized, query);
+  renderPermissionGroups(groupPolicy, query);
+  renderPublicTools(baseTools, query);
+  renderToolSwitches(query);
+  renderPermissionState();
+}
+
+function renderPermissionUsers(owners, authorized, query) {
+  const rows = [];
+  owners.forEach(qq => rows.push({ qq, tier: "owner" }));
+  authorized.forEach(qq => rows.push({ qq, tier: "authorized" }));
+  const visible = rows.filter(row => permissionMatches(query, [row.qq, row.tier]));
+  const body = document.getElementById("userRows");
+  body.innerHTML = visible.length ? visible.map(row =>
+    "<tr data-tool-name='" + esc(row.qq) + "'>" +
+      "<td data-label='QQ 号'><code>" + esc(row.qq) + "</code></td>" +
+      "<td data-label='身份'>" + permissionTierTag(row.tier) + "</td>" +
+      "<td data-label='工具权限'>" + personalToolSummary(row.qq) + "</td>" +
+      "<td data-label='操作'><div class='rowActions'>" +
+        "<button class='act' data-permission-action='edit-user' data-tier='" + row.tier + "' data-qq='" + esc(row.qq) + "'>编辑</button>" +
+        "<button class='act danger' data-permission-action='remove-user' data-tier='" + row.tier + "' data-qq='" + esc(row.qq) + "'>删除</button>" +
+      "</div></td>" +
+    "</tr>"
+  ).join("") : permissionEmptyRow("还没有用户权限", state.permissionView === "users" && !query ? "点击“新增用户”添加主人或授权用户。" : "没有匹配的用户。");
+  const empty = document.getElementById("userSearchEmpty");
+  empty.style.display = "none";
+}
+
+function permissionTierTag(tier) {
+  if (tier === "owner") return "<span class='tag ok'>主人</span>";
+  if (tier === "authorized") return "<span class='tag'>授权用户</span>";
+  return "<span class='tag'>public</span>";
+}
+
+/** Shows how many tools this person has switched off, if any. */
+function personalToolSummary(qq) {
+  const off = state.permission?.user_policy?.[qq]?.disabled_tools || [];
+  if (!off.length) return "<span class='meta'>全部工具</span>";
+  return "<span class='tag warn'>已关闭 " + off.length + " 个</span>" +
+    "<span class='meta'> " + esc(off.slice(0, 3).join("、")) +
+    (off.length > 3 ? " 等" : "") + "</span>";
+}
+
+function permissionEmptyRow(title, note) {
+  return "<tr><td class='permissionEmpty' colspan='4'><strong>" + esc(title) + "</strong>" + esc(note) + "</td></tr>";
+}
+
+function renderPermissionGroups(groupPolicy, query) {
+  const entries = Object.entries(groupPolicy)
+    .map(([groupId, policy]) => ({ groupId, ...policy }))
+    .filter(policy => permissionMatches(query, [policy.groupId, policy.tier, ...(policy.tools || [])]));
+  const body = document.getElementById("groupRows");
+  body.innerHTML = entries.length ? entries.map(policy =>
+    "<tr>" +
+      "<td data-label='群号'><code>" + esc(policy.groupId) + "</code></td>" +
+      "<td data-label='档位'>" + permissionTierTag(policy.tier) + "</td>" +
+      "<td data-label='可用工具'>" + permissionToolTags(policy.tools, policy.tier === "public" ? "Public 档默认" : "该档位全部工具") + "</td>" +
+      "<td data-label='操作'><div class='rowActions'>" +
+        "<button class='act' data-permission-action='edit-group' data-group-id='" + esc(policy.groupId) + "'>编辑</button>" +
+        "<button class='act danger' data-permission-action='remove-group' data-group-id='" + esc(policy.groupId) + "'>删除</button>" +
+      "</div></td>" +
+    "</tr>"
+  ).join("") : permissionEmptyRow("还没有群策略", query ? "没有匹配的群策略。" : "点击“新增群策略”为指定群设置档位和工具。");
+  document.getElementById("groupSearchEmpty").style.display = "none";
+}
+
+function renderPublicTools(baseTools, query) {
+  const allTools = toolsForTier("public");
+  const visible = allTools.filter(tool => permissionMatches(query, [tool.name, tool.description, tool.source]));
+  const selected = new Set(baseTools);
+  for (const name of selected) {
+    if (!visible.some(tool => tool.name === name)) {
+      visible.push({
+        name,
+        description: "当前配置中的工具（它的可用档位不包含 public）",
+        source: "config",
+      });
+    }
+  }
+  const list = document.getElementById("publicToolList");
+  list.innerHTML = visible.length ? visible.map(tool =>
+    "<label class='toolOption'>" +
+      "<input type='checkbox' data-public-tool='" + esc(tool.name) + "' " + (selected.has(tool.name) ? "checked" : "") + ">" +
+      "<span><span class='toolOptionName'>" + esc(tool.name) + "</span>" +
+        "<span class='toolOptionMeta'>" + esc(tool.description || "无说明") + "</span></span>" +
+      "<span class='meta'>" + esc(tool.source) + "</span>" +
+    "</label>"
+  ).join("") : "<div class='permissionEmpty'><strong>没有可用工具</strong>网关工具列表为空，或搜索条件没有匹配项。</div>";
+  const empty = document.getElementById("publicToolSearchEmpty");
+  empty.style.display = query && !visible.length ? "block" : "none";
+  document.getElementById("publicToolSelected").innerHTML = baseTools.length
+    ? "<strong>已启用</strong>" + baseTools.map(name =>
+      "<span class='tag ok'>" + esc(permissionToolName(name)) + "</span>"
+    ).join("")
+    : "<span class='meta'>当前没有启用任何 Public 工具</span>";
+}
+
+document.querySelectorAll("[data-permission-view]").forEach(button => {
+  button.addEventListener("click", () => {
+    state.permissionView = button.dataset.permissionView;
+    state.permissionQuery = "";
+    document.getElementById("permissionSearch").value = "";
+    renderPermission();
+  });
+});
+
+document.getElementById("permissionSearch").addEventListener("input", event => {
+  state.permissionQuery = event.target.value.trim();
+  renderPermission();
+});
+
+/**
+ * Global per-tool switches. One list covers gateway and MCP tools: an MCP tool
+ * cannot be enumerated by the gateway, so this is the only place a single
+ * switch can turn one off.
+ */
+function renderToolSwitches(query) {
+  const disabled = new Set(state.permission.disabled_tools || []);
+  const all = permissionTools().filter(item =>
+    permissionMatches(query, [item.name, item.description, item.source, (item.tiers || []).join(" ")])
+  );
+  const list = document.getElementById("toolSwitchList");
+  list.innerHTML = all.length ? all.map(tool => {
+    const off = disabled.has(tool.name);
+    return "<label class='toolOption'>" +
+      "<input type='checkbox' data-tool-switch='" + esc(tool.name) + "' " + (off ? "" : "checked") + ">" +
+      "<span><span class='toolOptionName'>" + esc(tool.name) + "</span>" +
+        "<span class='toolOptionMeta'>" + esc(tool.description || "无说明") + "</span></span>" +
+      "<span class='meta'>" + esc(tool.source) +
+        (tool.tiers?.length ? " · " + esc(tool.tiers.join("/")) : "") + "</span>" +
+    "</label>";
+  }).join("") : "<div class='permissionEmpty'><strong>没有可用工具</strong>网关工具列表为空，或搜索条件没有匹配项。</div>";
+  const empty = document.getElementById("toolSwitchSearchEmpty");
+  empty.style.display = query && !all.length ? "block" : "none";
+}
+
+document.getElementById("toolSwitchList").addEventListener("change", event => {
+  const input = event.target.closest("[data-tool-switch]");
+  if (!input) return;
+  const name = input.dataset.toolSwitch;
+  const disabled = new Set(state.permission.disabled_tools || []);
+  // Checked means enabled, so unchecking adds the tool to the denylist.
+  if (input.checked) disabled.delete(name);
+  else disabled.add(name);
+  state.permission.disabled_tools = [...disabled];
+  markPermissionDirty();
+  renderPermission();
+});
+
+document.getElementById("enableAllTools").addEventListener("click", () => {
+  state.permission.disabled_tools = [];
+  markPermissionDirty();
+  renderPermission();
+});
+
+document.getElementById("disableAllTools").addEventListener("click", () => {
+  state.permission.disabled_tools = permissionTools().map(tool => tool.name);
+  markPermissionDirty();
+  renderPermission();
+});
+
+document.getElementById("permissionAdd").addEventListener("click", () => {
+  if (state.permissionView === "users") openPermissionDialog("user");
+  if (state.permissionView === "groups") openPermissionDialog("group");
+});
+
+document.getElementById("groupRows").addEventListener("click", event => {
+  const button = event.target.closest("[data-permission-action]");
+  if (!button) return;
+  if (button.dataset.permissionAction === "edit-group") {
+    openPermissionDialog("group", button.dataset.groupId);
+  } else if (button.dataset.permissionAction === "remove-group") {
+    removePermissionGroup(button.dataset.groupId);
+  }
+});
+
+document.getElementById("userRows").addEventListener("click", event => {
+  const button = event.target.closest("[data-permission-action]");
+  if (!button) return;
+  if (button.dataset.permissionAction === "edit-user") {
+    openPermissionDialog("user", button.dataset.qq, button.dataset.tier);
+  } else if (button.dataset.permissionAction === "remove-user") {
+    removePermissionUser(button.dataset.qq, button.dataset.tier);
+  }
+});
+
+document.getElementById("publicToolList").addEventListener("change", event => {
+  const input = event.target.closest("[data-public-tool]");
+  if (!input) return;
+  const tools = new Set(state.permission.base_tools || []);
+  if (input.checked) tools.add(input.dataset.publicTool);
+  else tools.delete(input.dataset.publicTool);
+  state.permission.base_tools = [...tools];
+  markPermissionDirty();
+  renderPermission();
+});
+
+document.getElementById("selectAllPublicTools").addEventListener("click", () => {
+  state.permission.base_tools = toolsForTier("public").map(tool => tool.name);
+  markPermissionDirty();
+  renderPermission();
+});
+
+document.getElementById("clearPublicTools").addEventListener("click", () => {
+  state.permission.base_tools = [];
+  markPermissionDirty();
+  renderPermission();
+});
+
+function removePermissionUser(qq, tier) {
+  const list = tier === "owner" ? state.permission.owner_qq : state.permission.whitelist;
+  const index = list.indexOf(qq);
+  if (index >= 0) list.splice(index, 1);
+  // Drop the personal switches with the person, otherwise a stale policy
+  // silently applies if the number is added again later.
+  if (state.permission.user_policy) delete state.permission.user_policy[qq];
+  markPermissionDirty();
+  renderPermission();
+}
+
+function removePermissionGroup(groupId) {
+  delete state.permission.group_policy[groupId];
+  markPermissionDirty();
+  renderPermission();
+}
+
+function openPermissionDialog(kind, value, tier) {
+  const dialog = document.getElementById("permissionDialog");
+  const title = document.getElementById("permissionDialogTitle");
+  const hint = document.getElementById("permissionDialogHint");
+  const fields = document.getElementById("permissionDialogFields");
+  state.permissionDialog = { kind, original: value, tier };
+  document.getElementById("permissionDialogMsg").className = "msg";
+  if (kind === "user") {
+    title.textContent = value ? "编辑用户权限" : "新增用户";
+    hint.textContent = "主人拥有全部工具与配置权限；授权用户使用其档位允许的全部工具。";
+    fields.innerHTML =
+      "<label for='permissionQq'>QQ 号</label>" +
+      "<input id='permissionQq' inputmode='numeric' autocomplete='off' placeholder='10001' value='" + esc(value || "") + "'>" +
+      "<p class='fieldHelp'>只填写数字，不包含昵称或群名片。</p>" +
+      "<div style='margin-top:14px'><label for='permissionUserTier'>身份</label>" +
+      "<select id='permissionUserTier'><option value='owner'>主人</option><option value='authorized'>授权用户</option></select></div>" +
+      "<p class='fieldHelp'>主人用于最高权限和配置文件管理；授权用户不能进入 Owner 专属工具。</p>";
+    document.getElementById("permissionUserTier").value = tier || "authorized";
+    const existingUser = value ? state.permission.user_policy?.[value] : null;
+    const personalOff = new Set(existingUser?.disabled_tools || []);
+    const userTools = permissionTools();
+    fields.innerHTML +=
+      "<div style='margin-top:14px'><strong>个人工具开关</strong>" +
+      "<p class='fieldHelp'>只影响这个 QQ 号：取消勾选后，该工具对它不可用，" +
+        "在群里说话也不会恢复。全局开关优先级更高。</p>" +
+      "<div class='toolPicker' id='permissionUserToolList'>" +
+      (userTools.length ? userTools.map(tool =>
+        "<label class='toolOption'>" +
+          "<input type='checkbox' data-user-tool='" + esc(tool.name) + "' " +
+            (personalOff.has(tool.name) ? "" : "checked") + ">" +
+          "<span><span class='toolOptionName'>" + esc(tool.name) + "</span>" +
+            "<span class='toolOptionMeta'>" + esc(tool.description || "无说明") + "</span></span>" +
+          "<span class='meta'>" + esc(tool.source) + "</span>" +
+        "</label>"
+      ).join("") : "<div class='permissionEmpty'>没有可用工具</div>") +
+      "</div></div>";
+  } else {
+    title.textContent = value ? "编辑群策略" : "新增群策略";
+    hint.textContent = "群策略只提升权限或收窄工具范围，不会改变 Private 用户的身份。";
+    fields.innerHTML =
+      "<label for='permissionGroupId'>群号</label>" +
+      "<input id='permissionGroupId' inputmode='numeric' autocomplete='off' placeholder='123456789' value='" + esc(value || "") + "'>" +
+      "<p class='fieldHelp'>群号是 QQ 群的数字 ID。</p>" +
+      "<div style='margin-top:14px'><label for='permissionGroupTier'>档位</label>" +
+      "<select id='permissionGroupTier'><option value='public'>public</option><option value='authorized'>authorized</option><option value='owner'>owner</option></select></div>" +
+      "<div style='margin-top:14px'><label class='switch'><input id='permissionToolOverride' type='checkbox'><span class='switchTrack' aria-hidden='true'></span><span>单独限制可用工具</span></label>" +
+      "<p class='fieldHelp'>关闭时沿用该档位默认工具；开启后，下面勾选的工具会覆盖默认范围。</p>" +
+      "<div class='toolPicker' id='permissionToolPicker'></div></div>";
+    document.getElementById("permissionGroupTier").value = state.permission.group_policy[value]?.tier || "public";
+    const existing = value ? state.permission.group_policy[value] : null;
+    const override = existing ? Array.isArray(existing.tools) : false;
+    document.getElementById("permissionToolOverride").checked = override;
+    document.getElementById("permissionToolPicker").style.display = override ? "block" : "none";
+    renderPermissionToolPicker(existing?.tools || []);
+    document.getElementById("permissionToolOverride").addEventListener("change", event => {
+      document.getElementById("permissionToolPicker").style.display = event.target.checked ? "block" : "none";
+    });
+    bindPermissionToolPicker();
+  }
+  dialog.showModal();
+  const input = document.getElementById(kind === "user" ? "permissionQq" : "permissionGroupId");
+  if (input) { input.focus(); input.select(); }
+}
+
+function renderPermissionToolPicker(selected) {
+  const picker = document.getElementById("permissionToolPicker");
+  const selectedSet = new Set(selected || []);
+  const tier = document.getElementById("permissionGroupTier").value;
+  const visibleTools = toolsForTier(tier);
+  // Explain what is missing instead of silently hiding tools: a tool whose
+  // allowed_tiers excludes this tier cannot be granted here at all.
+  const blocked = toolsBlockedForTier(tier);
+  for (const name of selectedSet) {
+    if (!visibleTools.some(tool => tool.name === name)) {
+      visibleTools.push({
+        name,
+        description: "当前策略中的工具（所属档位可能不允许执行）",
+        source: "config",
+      });
+    }
+  }
+  picker.innerHTML = visibleTools.map(tool =>
+    "<label class='toolOption'>" +
+      "<input type='checkbox' data-dialog-tool='" + esc(tool.name) + "' " + (selectedSet.has(tool.name) ? "checked" : "") + ">" +
+      "<span><span class='toolOptionName'>" + esc(tool.name) + "</span>" +
+        "<span class='toolOptionMeta'>" + esc(tool.description || "无说明") + "</span></span>" +
+      "<span class='meta'>" + esc(tool.source) + "</span>" +
+    "</label>"
+  ).join("") + (blocked.length
+    ? "<div class='pickerNote'>" +
+        "<strong>" + blocked.length + " 个工具不属于这个档位，无法在此勾选</strong>" +
+        "<span class='meta'>例如 " + esc(blocked.slice(0, 3).map(t => t.name).join("、")) +
+        (blocked.length > 3 ? " 等" : "") + "；它们的可用档位是 " +
+        esc([...new Set(blocked.flatMap(t => t.enabledFor))].join("、")) +
+        "。要放开请到「MCP」页调整该 server 的可用档位。</span>" +
+      "</div>"
+    : "");
+}
+
+function bindPermissionToolPicker() {
+  const picker = document.getElementById("permissionToolPicker");
+  const tier = document.getElementById("permissionGroupTier");
+  if (!picker || !tier) return;
+  tier.addEventListener("change", () => {
+    const selected = collectDialogTools();
+    renderPermissionToolPicker(selected);
+  });
+}
+
+function collectDialogTools() {
+  return [...document.querySelectorAll("#permissionToolPicker [data-dialog-tool]:checked")]
+    .map(input => input.dataset.dialogTool);
+}
+
+function closePermissionDialog() {
+  const dialog = document.getElementById("permissionDialog");
+  if (dialog.open) dialog.close();
+  state.permissionDialog = null;
+}
+
+document.getElementById("permissionDialogClose").addEventListener("click", closePermissionDialog);
+document.getElementById("permissionDialogCancel").addEventListener("click", closePermissionDialog);
+document.getElementById("permissionDialog").addEventListener("click", event => {
+  if (event.target === event.currentTarget) closePermissionDialog();
+});
+
+document.getElementById("permissionDialogSave").addEventListener("click", () => {
+  const dialogState = state.permissionDialog;
+  if (!dialogState) return;
+  const message = document.getElementById("permissionDialogMsg");
+  if (dialogState.kind === "user") {
+    const qq = document.getElementById("permissionQq").value.trim();
+    const tier = document.getElementById("permissionUserTier").value;
+    if (!/^\d+$/.test(qq)) {
+      message.textContent = "QQ 号必须是数字。";
+      message.className = "msg show err";
+      return;
+    }
+    const target = tier === "owner" ? state.permission.owner_qq : state.permission.whitelist;
+    const other = tier === "owner" ? state.permission.whitelist : state.permission.owner_qq;
+    const duplicate = target.includes(qq) && qq !== dialogState.original;
+    if (qq !== dialogState.original && (duplicate || other.includes(qq))) {
+      message.textContent = "这个 QQ 号已经在权限列表中。";
+      message.className = "msg show err";
+      return;
+    }
+    if (dialogState.original) {
+      const source = (dialogState.tier === "owner" ? state.permission.owner_qq : state.permission.whitelist);
+      const index = source.indexOf(dialogState.original);
+      if (index >= 0) source.splice(index, 1);
+    }
+    target.push(qq);
+    // Personal switches are stored per QQ, so renaming the entry moves them.
+    const unchecked = [...document.querySelectorAll("#permissionUserToolList [data-user-tool]")]
+      .filter(input => !input.checked)
+      .map(input => input.dataset.userTool);
+    const policies = state.permission.user_policy || (state.permission.user_policy = {});
+    if (dialogState.original && dialogState.original !== qq) {
+      delete policies[dialogState.original];
+    }
+    if (unchecked.length) policies[qq] = { disabled_tools: unchecked };
+    else delete policies[qq];
+  } else {
+    const groupId = document.getElementById("permissionGroupId").value.trim();
+    const tier = document.getElementById("permissionGroupTier").value;
+    if (!/^\d+$/.test(groupId)) {
+      message.textContent = "群号必须是数字。";
+      message.className = "msg show err";
+      return;
+    }
+    if (dialogState.original && dialogState.original !== groupId && state.permission.group_policy[groupId]) {
+      message.textContent = "这个群号已有策略。";
+      message.className = "msg show err";
+      return;
+    }
+    const override = document.getElementById("permissionToolOverride").checked;
+    const selected = override ? collectDialogTools() : null;
+    if (dialogState.original && dialogState.original !== groupId) {
+      delete state.permission.group_policy[dialogState.original];
+    }
+    state.permission.group_policy[groupId] = { tier, tools: selected };
+  }
+  markPermissionDirty();
+  closePermissionDialog();
+  renderPermission();
+});
+
+function addGroupRow() {
+  openPermissionDialog("group");
+}
+
+function renderGroupRows() {
+  renderPermission();
+}
+
+function renderMcpRows(servers) {
+  const body = document.getElementById("mcpRows");
+  body.innerHTML = "";
+  if (!servers.length) return addMcpRow({});
+  servers.forEach(s => addMcpRow(s));
+}
+
+function addMcpRow(server) {
+  const tr = document.createElement("tr");
+  const vis = server.group_visibility || "private_reply";
+  // An explicit command (npx, uvx, ...) and a script endpoint are different
+  // launch paths: the endpoint branch runs "node <script>" and would fail if
+  // handed "npx" instead. Keep them separate instead of guessing on save.
+  const launch = server.command ? "command" : server.endpoint ? "endpoint" : "command";
+  tr.innerHTML =
+    "<td><input class='name' value='" + esc(server.name || "") + "'></td>" +
+    "<td><select class='transport'><option value='stdio'>stdio</option><option value='sse'>sse</option><option value='http'>http</option></select></td>" +
+    "<td><div class='launchCell'><select class='launch'><option value='command'>命令</option><option value='endpoint'>脚本</option></select>" +
+      "<input class='endpoint' placeholder='npx 或脚本路径' title='" + esc(server.command || server.endpoint || "") +
+        "' value='" + esc(server.command || server.endpoint || "") + "'></div></td>" +
+    "<td><div class='argsEditor'><div class='argRows'></div>" +
+      "<button type='button' class='argAdd'>+ 参数</button>" +
+      "<span class='argsEmpty'>还没有参数</span></div></td>" +
+    "<td><input class='cwd' value='" + esc(server.cwd || "") + "' placeholder='可选'></td>" +
+    "<td>" +
+      "<div class='tierChecks'>" +
+        ["owner", "authorized", "public"].map(t => {
+          const on = (server.allowed_tiers || ["owner", "authorized"]).includes(t);
+          return "<label class='tierCheck'><input type='checkbox' data-mcp-tier='" + t + "' " + (on ? "checked" : "") + ">" +
+            "<span>" + ({ owner: "主人", authorized: "授权", public: "公开" }[t]) + "</span></label>";
+        }).join("") +
+      "</div>" +
+      "<p class='fieldHelp' style='margin:4px 0 0'>决定哪些身份可以调用这个 server 的工具。</p>" +
+    "</td>" +
+    "<td><select class='visibility'><option value='private_reply'>仅私聊回复</option><option value='public'>群内公开</option></select></td>" +
+    "<td><input type='checkbox' class='enabled'></td>" +
+    "<td><button class='act danger rm'>移除</button></td>";
+  tr.querySelector(".transport").value = server.transport || "stdio";
+  tr.querySelector(".launch").value = launch;
+  tr.querySelector(".visibility").value = vis;
+  tr.querySelector(".enabled").checked = server.enabled !== false;
+  const rows = tr.querySelector(".argRows");
+  for (const value of server.args || []) addArgRow(rows, value);
+  syncArgsEditor(tr);
+  tr.querySelector(".argAdd").addEventListener("click", () => {
+    addArgRow(rows, "");
+    syncArgsEditor(tr);
+    const inputs = rows.querySelectorAll(".argRow input");
+    if (inputs.length) inputs[inputs.length - 1].focus();
+  });
+  tr.querySelector(".rm").addEventListener("click", () => tr.remove());
+  document.getElementById("mcpRows").appendChild(tr);
+}
+
+function addArgRow(container, value) {
+  const row = document.createElement("div");
+  row.className = "argRow";
+  row.innerHTML =
+    "<input class='argValue' placeholder='参数值'>" +
+    "<button type='button' class='argDel' title='删除这个参数'>×</button>";
+  row.querySelector(".argValue").value = value || "";
+  row.querySelector(".argDel").addEventListener("click", () => {
+    const host = row.closest("tr");
+    row.remove();
+    syncArgsEditor(host);
+  });
+  container.appendChild(row);
+}
+
+function syncArgsEditor(tr) {
+  const editor = tr.querySelector(".argsEditor");
+  const empty = editor.querySelector(".argsEmpty");
+  empty.style.display = editor.querySelectorAll(".argRow").length ? "none" : "inline";
+}
+
+function renderTaskRows(tasks) {
+  const body = document.getElementById("taskRows");
+  body.innerHTML = "";
+  if (!tasks.length) return;
+  tasks.forEach(t => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      "<td><input class='name' value='" + esc(t.name || "") + "'></td>" +
+      "<td><input class='schedule' value='" + esc(t.schedule || "") + "'></td>" +
+      "<td><input class='target' value='" + esc(t.target_session || "") + "'></td>" +
+      "<td><input class='prompt' value='" + esc(t.prompt || "") + "'></td>" +
+      "<td><input type='checkbox' class='enabled'></td>" +
+      "<td class='meta'>" + esc(t.last_run_status || "未运行") + "</td>" +
+      "<td><button class='act run'>执行</button></td>";
+    tr.querySelector(".enabled").checked = t.enabled !== false;
+    tr.querySelector(".run").addEventListener("click", async () => {
+      try {
+        await api("/v1/tasks/" + encodeURIComponent(t.name) + "/run", { method: "POST" });
+        show("tasksMsg", "已执行 " + t.name, "ok");
+        setTimeout(loadTasksView, 1200);
+      } catch (e) { show("tasksMsg", "执行失败：" + e.message, "err"); }
+    });
+    document.getElementById("taskRows").appendChild(tr);
+  });
+}
+
+function renderTools() {
+  const tools = (state.tools || []);
+  const body = document.getElementById("toolRows");
+  body.innerHTML = tools.length ? tools.map(t => "<tr>" +
+    "<td><code>" + esc(t.name) + "</code><div class='meta'>" + esc(t.description || "") + "</div></td>" +
+    "<td>" + esc(t.source) + "</td>" +
+    "<td>" + esc((t.tiers || []).join(", ")) + "</td>" +
+    "<td>" + (t.available ? "<span class='tag ok'>可用</span>" : "<span class='tag err'>不可用</span>") + "</td>" +
+    "<td class='meta'>" + esc(JSON.stringify(t.parameters || {}).slice(0, 120)) + "</td>" +
+    "</tr>").join("") : "<tr><td colspan='5' class='meta'>没有工具</td></tr>";
+  body.id = "toolRows";
+}
+
+async function renderPlugins() {
+  try {
+    const data = await api("/v1/plugins");
+    const list = document.getElementById("pluginList");
+    const plugins = data.plugins || [];
+    list.innerHTML = plugins.length ? "" : "<div class='meta'>没有已加载的插件</div>";
+    plugins.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = "<div class='top'><strong>" + esc(p.name) + "</strong>" +
+        "<span class='tag'>v" + esc(p.version) + "</span>" +
+        "<span class='sp meta'>" + (p.tools || []).length + " 个工具</span></div>" +
+        "<div class='meta'>" + esc((p.tools || []).join(", ")) + "</div>";
+      list.appendChild(div);
+    });
+  } catch (e) { /* keep the panel quiet on failure */ }
+}
+
+async function loadTools() {
+  const data = await api("/v1/tools");
+  state.tools = data.tools || [];
+  renderTools();
+  renderPermission();
+}
+
+// ---------------------------------------------------------------- 模型设置
+
+async function loadModelConfig() {
+  try {
+    const cfg = await api("/v1/agent/config");
+    const llm = cfg.llm || {};
+    const memory = cfg.memory || {};
+    const context = cfg.context || {};
+
+    state.modelConfig = llm;
+    state.channels = (llm.channels || []).map(c => ({ ...c, api_key: "" }));
+    state.models = (llm.models || []).map(m => ({ ...m, api_key: "" }));
+    if (!state.channels.length) {
+      state.channels = [{
+        id: "default",
+        name: "默认渠道",
+        provider: "openai",
+        base_url: llm.base_url || "https://api.openai.com/v1",
+        enabled: true,
+        api_key: "",
+        api_key_set: !!llm.api_key_set,
+        api_key_masked: llm.api_key_masked || "",
+      }];
+    }
+    if (!state.models.length) {
+      state.models = [{
+        id: "default",
+        name: "默认模型",
+        channel_id: state.channels[0].id,
+        model: llm.model || "gpt-4o-mini",
+        temperature: llm.temperature ?? 0.3,
+        max_tokens: llm.max_tokens ?? 1024,
+        enabled: true,
+      }];
+    }
+    if (!state.models.some(m => m.id === llm.default_model)) {
+      state.models[0].id = llm.default_model || state.models[0].id;
+    }
+    state.defaultModel = llm.default_model || state.models[0].id;
+    if (!state.collapseInitialized && (state.models.length > 1 || state.channels.length > 1)) {
+      const active = state.models.find(m => m.id === state.defaultModel) || state.models[0];
+      state.models.forEach(m => {
+        if (m.id !== active?.id) state.collapsedModels.add(m.id);
+      });
+      state.channels.forEach(c => {
+        if (c.id !== active?.channel_id) state.collapsedChannels.add(c.id);
+      });
+      state.collapseInitialized = true;
+    }
+    renderChannels();
+
+    setContextValues({
+      maxMessages: context.max_messages ?? 20,
+      maxTokens: context.max_tokens ?? 6000,
+      maxInject: memory.max_inject_tokens ?? 4000,
+      enabled: memory.enabled !== false,
+    });
+
+    const badge = document.getElementById("modelStatus");
+    const active = state.models.find(m => m.id === state.defaultModel) || state.models[0];
+    const activeChannel = state.channels.find(c => c.id === active?.channel_id);
+    document.getElementById("modelCount").textContent =
+      state.models.length + " 个模型，" + state.channels.length + " 个渠道；默认：" +
+      (active?.name || active?.model || "-");
+    if (activeChannel?.api_key_set) {
+      const tail = (activeChannel.api_key_masked || "").slice(-4);
+      badge.textContent = tail ? "密钥已配置 ····" + tail : "密钥已配置";
+      badge.className = "tag ok";
+    } else {
+      badge.textContent = "密钥未配置";
+      badge.className = "tag err";
+    }
+  } catch (e) {
+    show("modelMsg", "读取配置失败：" + e.message, "err");
+  }
+}
+
+const contextInputs = {
+  maxMessages: ["ctxMaxMessages", "ctxMaxMessagesRange"],
+  maxTokens: ["ctxMaxTokens", "ctxMaxTokensRange"],
+  maxInject: ["memMaxInject", "memMaxInjectRange"],
+};
+
+const contextPresets = {
+  chat: { maxMessages: 20, maxTokens: 6000, maxInject: 4000, enabled: true },
+  long: { maxMessages: 40, maxTokens: 16000, maxInject: 6000, enabled: true },
+  lean: { maxMessages: 12, maxTokens: 4000, maxInject: 2000, enabled: true },
+};
+
+function setContextValues(values) {
+  contextInputs.maxMessages.forEach(id => document.getElementById(id).value = values.maxMessages);
+  contextInputs.maxTokens.forEach(id => document.getElementById(id).value = values.maxTokens);
+  contextInputs.maxInject.forEach(id => document.getElementById(id).value = values.maxInject);
+  const enabled = document.getElementById("memEnabled");
+  enabled.checked = values.enabled !== false;
+  document.getElementById("memEnabledText").textContent = enabled.checked ? "启用" : "关闭";
+  syncContextUI();
+}
+
+function readContextValues() {
+  return {
+    maxMessages: Number(document.getElementById("ctxMaxMessages").value),
+    maxTokens: Number(document.getElementById("ctxMaxTokens").value),
+    maxInject: Number(document.getElementById("memMaxInject").value),
+    enabled: document.getElementById("memEnabled").checked,
+  };
+}
+
+function syncContextUI() {
+  const values = readContextValues();
+  contextInputs.maxMessages.forEach(id => {
+    if (id.endsWith("Range")) document.getElementById(id).value = clamp(values.maxMessages, 1, 80);
+  });
+  contextInputs.maxTokens.forEach(id => {
+    if (id.endsWith("Range")) document.getElementById(id).value = clamp(values.maxTokens, 1000, 32000);
+  });
+  contextInputs.maxInject.forEach(id => {
+    if (id.endsWith("Range")) document.getElementById(id).value = clamp(values.maxInject, 0, 16000);
+  });
+  document.getElementById("memEnabledText").textContent = values.enabled ? "启用" : "关闭";
+  contextPresetsSync(values);
+  validateContextValues(values);
+}
+
+function contextPresetsSync(values) {
+  document.querySelectorAll("[data-context-preset]").forEach(btn => {
+    const preset = contextPresets[btn.dataset.contextPreset];
+    const matches = preset &&
+      preset.maxMessages === values.maxMessages &&
+      preset.maxTokens === values.maxTokens &&
+      preset.maxInject === values.maxInject &&
+      preset.enabled === values.enabled;
+    btn.setAttribute("aria-pressed", String(!!matches));
+  });
+}
+
+function validateContextValues(values) {
+  const budgetWarn = document.getElementById("memoryBudgetWarn");
+  const contextWarn = document.getElementById("contextWarn");
+  const injectEnabled = values.enabled && values.maxInject > 0;
+  const memoryShare = values.maxTokens > 0 ? values.maxInject / values.maxTokens : 1;
+  // Only one hint should show at a time; the budget note is the milder case.
+  budgetWarn.classList.remove("show");
+  if (injectEnabled && values.maxInject > values.maxTokens) {
+    budgetWarn.textContent = "记忆上限超过对话预算，超出的部分不会生效。";
+    budgetWarn.classList.add("show");
+  } else if (injectEnabled && memoryShare > 0.75) {
+    budgetWarn.textContent = "记忆占对话预算的 75% 以上，最近对话可能被过早挤出。";
+    budgetWarn.classList.add("show");
+  }
+  if (!Number.isFinite(values.maxMessages) || values.maxMessages < 1) {
+    contextWarn.textContent = "消息数至少为 1。";
+    contextWarn.classList.add("show");
+  } else if (!Number.isFinite(values.maxTokens) || values.maxTokens < 100) {
+    contextWarn.textContent = "token 预算至少为 100。";
+    contextWarn.classList.add("show");
+  } else {
+    contextWarn.classList.remove("show");
+  }
+}
+
+function clamp(value, min, max) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return min;
+  return Math.min(max, Math.max(min, n));
+}
+
+Object.values(contextInputs).flat().forEach(id => {
+  document.getElementById(id).addEventListener("input", syncContextUI);
+});
+document.getElementById("memEnabled").addEventListener("change", syncContextUI);
+document.querySelectorAll("[data-context-preset]").forEach(btn => {
+  btn.addEventListener("click", () => setContextValues(contextPresets[btn.dataset.contextPreset]));
+});
+
+function modelField(index, field) {
+  return document.querySelector(`[data-model-index="${index}"][data-model-field="${field}"]`);
+}
+
+function channelField(index, field) {
+  return document.querySelector(`[data-channel-index="${index}"][data-channel-field="${field}"]`);
+}
+
+function readChannels() {
+  return state.channels.map((channel, index) => {
+    const next = {
+      id: channel.id,
+      name: channelField(index, "name").value.trim(),
+      provider: "openai",
+      base_url: channelField(index, "base_url").value.trim(),
+      enabled: channelField(index, "enabled").checked,
+    };
+    const input = channelField(index, "api_key");
+    const key = input.value.trim();
+    if (key) {
+      next.api_key = key;
+    } else if (input.dataset.clearKey === "true") {
+      // Only an explicit "清除" sends an empty key; a blank untouched box
+      // must stay out of the payload so it cannot wipe a stored secret.
+      next.api_key = "";
+    }
+    return next;
+  });
+}
+
+function readModels() {
+  return state.models.map((model, index) => {
+    const temperature = Number(modelField(index, "temperature").value);
+    const maxTokens = Number(modelField(index, "max_tokens").value);
+    const next = {
+      id: model.id,
+      name: modelField(index, "name").value.trim(),
+      // The owning channel is structural now: the model card lives inside its
+      // channel card, so there is no channel picker to read.
+      channel_id: model.channel_id,
+      model: modelField(index, "model").value.trim(),
+      temperature: Number.isFinite(temperature) ? temperature : 0.3,
+      max_tokens: Number.isFinite(maxTokens) ? maxTokens : 1024,
+      enabled: modelField(index, "enabled").checked,
+    };
+    return next;
+  });
+}
+
+function summarizeModel(model) {
+  const channel = state.channels.find(c => c.id === model.channel_id);
+  const channelName = channel ? (channel.name || channel.id) : "未选渠道";
+  return channelName + " · 温度 " + (model.temperature ?? 0.3) + " · 上限 " + (model.max_tokens ?? 1024);
+}
+
+function toggleCard(selector, id) {
+  const card = document.querySelector(selector + ' [data-card-id="' + id + '"]');
+  if (!card) return;
+  card.classList.toggle("collapsed");
+  const toggle = card.querySelector(".cardToggle");
+  if (toggle) toggle.setAttribute("aria-expanded", String(!card.classList.contains("collapsed")));
+}
+
+function modelCardHtml(model, index) {
+    const card = document.createElement("div");
+    const collapsed = state.collapsedModels.has(model.id);
+    card.className = "modelCard modelCardNested" + (model.id === state.defaultModel ? " activeModel" : "") + (collapsed ? " collapsed" : "");
+    card.dataset.cardId = model.id;
+    const temperature = Number.isFinite(Number(model.temperature)) ? Number(model.temperature) : 0.3;
+    const maxTokens = Number.isFinite(Number(model.max_tokens)) ? Number(model.max_tokens) : 1024;
+    const temperaturePresets = [
+      ["0.1", "精确"],
+      ["0.3", "均衡"],
+      ["0.8", "创意"],
+      ["1.2", "发散"],
+    ].map(([value, label]) =>
+      '<button class="preset" type="button" data-model-preset="temperature" data-model-index="' + index + '" data-value="' + value + '" aria-pressed="' + (temperature === Number(value)) + '">' + label + " " + value + "</button>"
+    ).join("");
+    const tokenPresets = [
+      ["512", "短回复"],
+      ["1024", "标准"],
+      ["2048", "长回复"],
+      ["4096", "超长"],
+    ].map(([value, label]) =>
+      '<button class="preset" type="button" data-model-preset="max_tokens" data-model-index="' + index + '" data-value="' + value + '" aria-pressed="' + (maxTokens === Number(value)) + '">' + label + " " + value + "</button>"
+    ).join("");
+    card.innerHTML =
+      '<div class="cardHead">' +
+        '<button class="cardToggle" type="button" data-model-action="toggle" data-model-index="' + index + '" aria-expanded="' + (!collapsed) + '">' +
+          '<span class="chevron" aria-hidden="true"></span>' +
+          '<span class="cardText">' +
+            '<span class="cardTitle"><strong>' + esc(model.name || model.model || model.id) + '</strong>' +
+            (model.id === state.defaultModel ? '<span class="tag ok">默认</span>' : '') +
+            (!model.enabled ? '<span class="tag warn">已停用</span>' : '') + '</span>' +
+            '<span class="cardSummary">' + esc(summarizeModel(model)) + '</span>' +
+          '</span>' +
+        '</button>' +
+        '<label class="enableControl"><input type="checkbox" data-model-index="' + index + '" data-model-field="enabled" ' + (model.enabled ? 'checked' : '') + '> 启用</label>' +
+      '</div>' +
+      '<div class="cardBody">' +
+      '<div class="grid2">' +
+        '<div><label>名称</label><input data-model-index="' + index + '" data-model-field="name" value="' + esc(model.name || "") + '"></div>' +
+        '<div><label>模型名称</label><input data-model-index="' + index + '" data-model-field="model" value="' + esc(model.model || "") + '"></div>' +
+      '</div>' +
+      '<div class="parameterSection">' +
+        '<div class="parameterHead"><h3>生成参数</h3><span class="meta">影响这台模型的回答风格与长度</span></div>' +
+        '<div class="parameterGrid">' +
+          '<div class="parameter">' +
+            '<div class="parameterTop">' +
+              '<div class="parameterTitle"><label>采样温度</label><p class="parameterHelp">低值更稳定、可复现；高值更有变化，也更容易偏离事实。</p></div>' +
+              '<div class="parameterValue"><input type="number" step="0.1" min="0" max="2" inputmode="decimal" data-model-index="' + index + '" data-model-field="temperature" value="' + temperature + '"><span>0-2</span></div>' +
+            '</div>' +
+            '<input type="range" min="0" max="2" step="0.1" value="' + temperature + '" data-model-index="' + index + '" data-model-range="temperature" aria-label="采样温度滑杆">' +
+            '<div class="parameterScale"><span>0 严谨</span><span>0.3 均衡</span><span>2 随机</span></div>' +
+            '<div class="presetRow">' + temperaturePresets + '</div>' +
+          '</div>' +
+          '<div class="parameter">' +
+            '<div class="parameterTop">' +
+              '<div class="parameterTitle"><label>单次回复上限</label><p class="parameterHelp">只限制这一次回复的长度；设置过大不会加快速度，只会给长回答留空间。</p></div>' +
+              '<div class="parameterValue"><input type="number" min="1" max="200000" step="128" inputmode="numeric" data-model-index="' + index + '" data-model-field="max_tokens" value="' + maxTokens + '"><span>tokens</span></div>' +
+            '</div>' +
+            '<input type="range" min="128" max="32768" step="128" value="' + maxTokens + '" data-model-index="' + index + '" data-model-range="max_tokens" aria-label="单次回复上限滑杆">' +
+            '<div class="parameterScale"><span>128</span><span>1K 标准</span><span>32K+</span></div>' +
+            '<div class="presetRow">' + tokenPresets + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px">' +
+        '<button class="act" type="button" data-model-action="default" data-model-index="' + index + '">设为默认</button>' +
+        '<button class="act" type="button" data-model-action="test" data-model-index="' + index + '">测试连接</button>' +
+        '<button class="act danger" type="button" data-model-action="remove" data-model-index="' + index + '">删除</button>' +
+      '</div>' +
+      '<div class="modelResult" data-model-result="' + index + '"></div>' +
+      '</div>';
+    return card;
+}
+
+function renderChannels() {
+  const list = document.getElementById("channelList");
+  list.innerHTML = "";
+  state.channels.forEach((channel, index) => {
+    const card = document.createElement("div");
+    const collapsed = state.collapsedChannels.has(channel.id);
+    card.className = "modelCard" + (collapsed ? " collapsed" : "");
+    card.dataset.cardId = channel.id;
+    const owned = state.models
+      .map((model, modelIndex) => ({ model, modelIndex }))
+      .filter(entry => entry.model.channel_id === channel.id);
+    card.innerHTML =
+      '<div class="cardHead">' +
+        '<button class="cardToggle" type="button" data-channel-action="toggle" data-channel-index="' + index + '" aria-expanded="' + (!collapsed) + '">' +
+          '<span class="chevron" aria-hidden="true"></span>' +
+          '<span class="cardText">' +
+            '<span class="cardTitle"><strong>' + esc(channel.name || channel.id) + '</strong>' +
+            (!channel.enabled ? '<span class="tag warn">已停用</span>' : '') + '</span>' +
+            '<span class="cardSummary">' + esc(channel.base_url || "未配置服务地址") + ' · ' + owned.length + ' 个模型</span>' +
+          '</span>' +
+        '</button>' +
+        '<label class="enableControl"><input type="checkbox" data-channel-index="' + index + '" data-channel-field="enabled" ' + (channel.enabled ? 'checked' : '') + '> 启用</label>' +
+      '</div>' +
+      '<div class="cardBody">' +
+      '<div class="grid2">' +
+        '<div><label>渠道名称</label><input data-channel-index="' + index + '" data-channel-field="name" value="' + esc(channel.name || "") + '"></div>' +
+        '<div><label>服务地址</label><input data-channel-index="' + index + '" data-channel-field="base_url" value="' + esc(channel.base_url || "") + '"></div>' +
+      '</div>' +
+      '<div style="margin-top:10px">' +
+        '<label>API 密钥</label>' +
+        '<div class="secretRow">' +
+          '<input type="password" autocomplete="off" data-channel-index="' + index + '" data-channel-field="api_key" placeholder="' + (channel.api_key_set ? '留空保持现有密钥不变' : '粘贴密钥') + '">' +
+          '<button class="act" type="button" data-channel-action="toggle-key" data-channel-index="' + index + '">显示</button>' +
+          (channel.api_key_set ? '<button class="act danger" type="button" data-channel-action="clear-key" data-channel-index="' + index + '">清除</button>' : '') +
+        '</div>' +
+        '<div class="fieldStatus">' +
+          (channel.api_key_set
+            ? '<span class="tag ok">已保存</span><span class="meta">结尾 ' + esc(channel.api_key_masked ? channel.api_key_masked.slice(-4) : "") + '，留空保存不会覆盖</span>'
+            : '<span class="tag err">未配置</span><span class="meta">填写后点右上角「保存」写入 agent.local.yaml</span>') +
+        '</div>' +
+      '</div>' +
+      '<div class="modelGroup">' +
+        '<div class="modelGroupHead">' +
+          '<strong>这个渠道的模型</strong>' +
+          '<button class="act" type="button" data-channel-action="add-model" data-channel-index="' + index + '">添加模型</button>' +
+        '</div>' +
+        '<div class="modelList nestedList"></div>' +
+      '</div>' +
+      '<div class="row" style="margin-top:12px">' +
+        '<button class="act danger" type="button" data-channel-action="remove" data-channel-index="' + index + '">删除渠道</button>' +
+      '</div>' +
+      '</div>';
+    list.appendChild(card);
+    const host = card.querySelector(".nestedList");
+    owned.forEach(({ model, modelIndex }) => host.appendChild(modelCardHtml(model, modelIndex)));
+    if (!owned.length) {
+      host.innerHTML = '<div class="meta" style="padding:8px 0">这个渠道还没有模型</div>';
+    }
+  });
+}
+
+document.getElementById("addChannel").addEventListener("click", () => {
+  const id = "channel-" + Date.now().toString(36);
+  state.channels.push({
+    id,
+    name: "新渠道",
+    provider: "openai",
+    base_url: "https://api.openai.com/v1",
+    enabled: true,
+    api_key: "",
+  });
+  renderChannels();
+});
+
+document.getElementById("channelList").addEventListener("click", (event) => {
+  const btn = event.target.closest("button[data-channel-action]");
+  if (!btn) return;
+  const index = Number(btn.dataset.channelIndex);
+  if (btn.dataset.channelAction === "add-model") {
+    const channel = state.channels[index];
+    const id = "model-" + Date.now().toString(36);
+    state.models.push({
+      id,
+      name: "新模型",
+      channel_id: channel.id,
+      model: "gpt-4o-mini",
+      temperature: 0.3,
+      max_tokens: 1024,
+      enabled: true,
+    });
+    if (!state.defaultModel) state.defaultModel = id;
+    renderChannels();
+    return;
+  }
+  if (btn.dataset.channelAction === "toggle") {
+    const id = state.channels[index].id;
+    if (state.collapsedChannels.has(id)) {
+      state.collapsedChannels.delete(id);
+    } else {
+      state.collapsedChannels.add(id);
+    }
+    toggleCard("#channelList", id);
+    return;
+  }
+  if (btn.dataset.channelAction === "toggle-key") {
+    const input = channelField(index, "api_key");
+    const showing = input.type === "text";
+    input.type = showing ? "password" : "text";
+    btn.textContent = showing ? "显示" : "隐藏";
+    return;
+  }
+  if (btn.dataset.channelAction === "clear-key") {
+    const input = channelField(index, "api_key");
+    input.value = "";
+    input.dataset.clearKey = input.dataset.clearKey === "true" ? "false" : "true";
+    const clearing = input.dataset.clearKey === "true";
+    btn.textContent = clearing ? "撤销清除" : "清除";
+    const status = btn.closest(".cardBody").querySelector(".fieldStatus");
+    if (status) {
+      status.innerHTML = clearing
+        ? '<span class="tag warn">保存后清除</span><span class="meta">点右上角「保存」后密钥才会被删除</span>'
+        : '<span class="tag ok">已保存</span><span class="meta">留空保存不会覆盖</span>';
+    }
+    return;
+  }
+  if (state.channels.length <= 1) {
+    show("channelMsg", "至少保留一个渠道", "err");
+    return;
+  }
+  const removed = state.channels[index].id;
+  if (state.models.some(m => m.channel_id === removed)) {
+    show("channelMsg", "这个渠道仍被模型引用，请先切换关联模型", "err");
+    return;
+  }
+  state.collapsedChannels.delete(removed);
+  state.channels.splice(index, 1);
+  renderChannels();
+});
+
+document.getElementById("channelList").addEventListener("click", async (event) => {
+  const preset = event.target.closest("button[data-model-preset]");
+  if (preset) {
+    applyModelPreset(
+      Number(preset.dataset.modelIndex),
+      preset.dataset.modelPreset,
+      Number(preset.dataset.value)
+    );
+    return;
+  }
+  const btn = event.target.closest("button[data-model-action]");
+  if (!btn) return;
+  const index = Number(btn.dataset.modelIndex);
+  const action = btn.dataset.modelAction;
+  if (action === "toggle") {
+    const id = state.models[index].id;
+    if (state.collapsedModels.has(id)) {
+      state.collapsedModels.delete(id);
+    } else {
+      state.collapsedModels.add(id);
+    }
+    toggleCard(".nestedList", id);
+    return;
+  }
+  if (action === "default") {
+    state.defaultModel = state.models[index].id;
+    renderChannels();
+    return;
+  }
+  if (action === "remove") {
+    if (state.models.length <= 1) {
+      show("modelMsg", "至少保留一个模型配置", "err");
+      return;
+    }
+    state.collapsedModels.delete(state.models[index].id);
+    state.models.splice(index, 1);
+    if (!state.models.some(m => m.id === state.defaultModel)) {
+      state.defaultModel = state.models[0].id;
+    }
+    renderChannels();
+    return;
+  }
+  if (action === "test") {
+    btn.disabled = true;
+    btn.textContent = "测试中…";
+    const result = document.querySelector('[data-model-result="' + index + '"]');
+    result.className = "modelResult";
+    result.textContent = "";
+    try {
+      const channels = readChannels();
+      const model = readModels()[index];
+      const channel = channels.find(c => c.id === model.channel_id);
+      if (!channel) {
+        result.className = "modelResult show err";
+        result.textContent = "测试失败：这个模型还没有选择渠道。";
+        return;
+      }
+      const storedChannel = state.channels.find(c => c.id === model.channel_id);
+      const willUseStoredKey = !channel.api_key && !!storedChannel?.api_key_set;
+      if (!channel.api_key && !storedChannel?.api_key_set) {
+        result.className = "modelResult show err";
+        result.textContent = "测试失败：渠道还没保存密钥。请在下方的「渠道连接」里填写并保存。";
+        return;
+      }
+      const r = await api("/v1/agent/config/test-llm", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ model: { ...model, channel } }),
+      });
+      result.className = "modelResult show " + (r.ok ? "ok" : "err");
+      result.textContent = r.ok
+        ? "连接正常" + (willUseStoredKey ? "（使用已保存的密钥）" : "") + "：" + (r.reply || "(空)")
+        : "连接失败：" + r.error;
+    } catch (e) {
+      result.className = "modelResult show err";
+      result.textContent = "测试失败：" + e.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "测试连接";
+    }
+  }
+});
+
+function applyModelPreset(index, field, value) {
+  const input = modelField(index, field);
+  if (!input) return;
+  input.value = value;
+  const range = document.querySelector(
+    '[data-model-index="' + index + '"][data-model-range="' + field + '"]'
+  );
+  if (range) range.value = value;
+  const card = input.closest(".modelCard");
+  card.querySelectorAll('[data-model-preset="' + field + '"]').forEach(btn => {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.value) === Number(value)));
+  });
+}
+
+document.getElementById("channelList").addEventListener("input", (event) => {
+  const el = event.target;
+  if (!el.matches("[data-model-field], [data-model-range]")) return;
+  const index = Number(el.dataset.modelIndex);
+  const field = el.dataset.modelField || el.dataset.modelRange;
+  if (field !== "temperature" && field !== "max_tokens") return;
+  const input = modelField(index, field);
+  const range = document.querySelector(
+    '[data-model-index="' + index + '"][data-model-range="' + field + '"]'
+  );
+  if (el === input && range) range.value = input.value;
+  if (el === range && input) input.value = el.value;
+  el.closest(".modelCard").querySelectorAll('[data-model-preset="' + field + '"]').forEach(btn => {
+    btn.setAttribute("aria-pressed", String(Number(btn.dataset.value) === Number(input.value)));
+  });
+});
+
+document.getElementById("saveModel").addEventListener("click", async () => {
+  const channels = readChannels();
+  const keysBeingSet = channels.filter(c => c.api_key).length;
+  const keysBeingCleared = state.channels.filter((channel, index) => {
+    const input = channelField(index, "api_key");
+    return input.dataset.clearKey === "true";
+  }).length;
+  try {
+    await api("/v1/agent/config", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        llm: {
+          channels,
+          models: readModels(),
+          default_model: state.defaultModel,
+        },
+      }),
+    });
+  const keyNote = keysBeingSet
+      ? "，已更新 " + keysBeingSet + " 个密钥"
+      : keysBeingCleared
+        ? "，已清除 " + keysBeingCleared + " 个密钥"
+        : "";
+    // Report success in the view the user is actually looking at.
+    const target = state.modelView === "channels" ? "channelMsg" : "modelMsg";
+    show(target, "已保存并立即生效" + keyNote, "ok");
+    await loadModelConfig();
+    await loadStatus();
+  } catch (e) {
+    show("modelMsg", "保存失败：" + e.message, "err");
+  }
+});
+
+document.getElementById("saveContext").addEventListener("click", async () => {
+  const values = readContextValues();
+  validateContextValues(values);
+  if (!Number.isFinite(values.maxMessages) || values.maxMessages < 1 ||
+      !Number.isFinite(values.maxTokens) || values.maxTokens < 100 ||
+      (values.enabled && values.maxInject > values.maxTokens)) {
+    show("contextMsg", "请先修正上下文参数", "err");
+    return;
+  }
+  try {
+    await api("/v1/agent/config", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        context: {
+          max_messages: values.maxMessages,
+          max_tokens: values.maxTokens,
+        },
+        memory: {
+          max_inject_tokens: values.maxInject,
+          enabled: values.enabled,
+        },
+      }),
+    });
+    show("contextMsg", "已保存，立即生效", "ok");
+    await loadModelConfig();
+  } catch (e) {
+    show("contextMsg", "保存失败：" + e.message, "err");
+  }
+});
+
+document.getElementById("savePermission").addEventListener("click", async () => {
+  if (!state.permission) return;
+  const ownerQq = state.permission.owner_qq || [];
+  const whitelist = state.permission.whitelist || [];
+  const duplicated = ownerQq.find(qq => whitelist.includes(qq));
+  if (duplicated) {
+    show("permissionMsg", "QQ " + duplicated + " 同时出现在主人和授权用户列表。", "err");
+    return;
+  }
+  const groupPolicy = {};
+  Object.entries(state.permission.group_policy || {}).forEach(([groupId, policy]) => {
+    const entry = { tier: policy.tier || "public" };
+    if (Array.isArray(policy.tools)) entry.tools = policy.tools;
+    groupPolicy[groupId] = entry;
+  });
+  try {
+    await api("/v1/config", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        permission: {
+          owner_qq: ownerQq,
+          whitelist,
+          base_tools: state.permission.base_tools || [],
+          disabled_tools: state.permission.disabled_tools || [],
+          user_policy: state.permission.user_policy || {},
+          group_policy: groupPolicy
+        }
+      })
+    });
+    show("permissionMsg", "已保存并生效", "ok");
+    await loadConfig();
+  } catch (e) { show("permissionMsg", "保存失败：" + e.message, "err"); }
+});
+
+document.getElementById("reloadPermission").addEventListener("click", loadConfig);
+
+document.getElementById("reloadPlugins").addEventListener("click", async () => {
+  try {
+    await api("/v1/plugins/reload", { method: "POST" });
+    show("toolsMsg", "已重新扫描插件目录", "ok");
+    await loadConfig();
+    await loadStatus();
+  } catch (e) { show("toolsMsg", "扫描失败：" + e.message, "err"); }
+});
+
+document.getElementById("addMcp").addEventListener("click", () => addMcpRow({}));
+
+function collectMcpServers() {
+  const out = [];
+  document.querySelectorAll("#mcpRows tr").forEach(tr => {
+    const name = tr.querySelector(".name").value.trim();
+    if (!name) return;
+    const launch = tr.querySelector(".launch").value;
+    const target = tr.querySelector(".endpoint").value.trim();
+    let args = [...tr.querySelectorAll(".argValue")].map(input => input.value.trim()).filter(Boolean);
+    let command = target;
+    let endpoint = "";
+    if (launch === "endpoint") {
+      endpoint = target;
+    } else {
+      // Pasting a whole command line is the common case for npx/uvx, so the
+      // first token becomes the command and the rest are prepended to args.
+      const parts = parseCommandLine(target);
+      command = parts[0] || "";
+      args = [...parts.slice(1), ...args];
+    }
+    const cwd = tr.querySelector(".cwd").value.trim();
+    const server = {
+      name,
+      transport: tr.querySelector(".transport").value,
+      args,
+      allowed_tiers: [...tr.querySelectorAll("[data-mcp-tier]:checked")].map(input => input.dataset.mcpTier),
+      group_visibility: tr.querySelector(".visibility").value,
+      enabled: tr.querySelector(".enabled").checked
+    };
+    if (launch === "endpoint") {
+      if (endpoint) server.endpoint = endpoint;
+    } else if (command) {
+      server.command = command;
+    }
+    if (cwd) server.cwd = cwd;
+    out.push(server);
+  });
+  return out;
+}
+
+document.getElementById("saveMcp").addEventListener("click", async () => {
+  try {
+    await api("/v1/config", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mcp_servers: collectMcpServers() })
+    });
+    show("mcpMsg", "已保存，正在通知 Agent 重连…", "ok");
+    await new Promise(r => setTimeout(r, 2500));
+    await loadStatus();
+    show("mcpMsg", "已保存并重连", "ok");
+  } catch (e) { show("mcpMsg", "保存失败：" + e.message, "err"); }
+});
+
+document.getElementById("reloadMcp").addEventListener("click", async () => {
+  try {
+    const r = await api("/v1/agent/mcp/reload", { method: "POST" });
+    show("mcpMsg", "已重连，当前 " + ((r.tools || []).length) + " 个工具", "ok");
+    await loadStatus();
+  } catch (e) { show("mcpMsg", "重连失败：" + e.message, "err"); }
+});
+
+document.getElementById("addTask").addEventListener("click", () => {
+  const body = document.getElementById("taskRows");
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    "<td><input class='name' placeholder='\u4efb\u52a1\u540d'></td>" +
+    "<td><input class='schedule' value='0 9 * * *'></td>" +
+    "<td><input class='target' placeholder='dm:10001'></td>" +
+    "<td><input class='prompt' placeholder='\u4efb\u52a1\u5185\u5bb9'></td>" +
+    "<td><input type='checkbox' class='enabled' checked></td>" +
+    "<td class='meta'>\u672a\u8fd0\u884c</td>" +
+    "<td><button class='act danger rm'>\u79fb\u9664</button></td>";
+  tr.querySelector(".rm").addEventListener("click", () => tr.remove());
+  body.appendChild(tr);
+});
+
+document.getElementById("saveTasks").addEventListener("click", async () => {
+  const tasks = [];
+  document.querySelectorAll("#taskRows tr").forEach(tr => {
+    const name = tr.querySelector(".name").value.trim();
+    if (!name) return;
+    tasks.push({
+      name,
+      schedule: tr.querySelector(".schedule").value.trim(),
+      target_session: tr.querySelector(".target").value.trim(),
+      prompt: tr.querySelector(".prompt").value.trim(),
+      enabled: tr.querySelector(".enabled").checked
+    });
+  });
+  try {
+    await api("/v1/config", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ scheduled_tasks: tasks })
+    });
+    show("tasksMsg", "已保存", "ok");
+    await loadConfig();
+  } catch (e) { show("tasksMsg", "保存失败：" + e.message, "err"); }
+});
+
+async function loadMemoryPage(page = 1) {
+  const userId = document.getElementById("memoryUser").value.trim();
+  const targetPage = Math.max(1, Number(page) || 1);
+  const query = new URLSearchParams({
+    page: String(targetPage),
+    page_size: String(state.memoryPageSize),
+  });
+  if (userId) query.set("user_id", userId);
+  try {
+    const data = await api("/v1/agent/memory?" + query.toString());
+    const totalPages = Math.max(1, Number(data.total_pages) || 1);
+    const actualPage = Math.max(1, Number(data.page) || targetPage);
+    if (actualPage > totalPages) return loadMemoryPage(totalPages);
+
+    state.memoryLoaded = true;
+    state.memoryPage = actualPage;
+    state.memoryPageCount = totalPages;
+    const rows = document.getElementById("memoryRows");
+    const entries = data.entries || [];
+    rows.innerHTML = entries.length ? "" : "<tr><td colspan='6' class='meta'>没有记忆</td></tr>";
+    entries.forEach(e => {
+      const rowUserId = e.user_id || userId;
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td><code>" + esc(rowUserId || "-") + "</code></td>" +
+        "<td><code>" + esc(e.id) + "</code></td>" +
+        "<td>" + esc(e.target) + "</td>" +
+        "<td>" + esc(e.content) + "</td>" +
+        "<td class='meta'>" + esc(e.write_origin) + "</td>" +
+        "<td><button class='act danger'>删除</button></td>";
+      tr.querySelector("button").addEventListener("click", async () => {
+        if (!rowUserId) return show("memoryMsg", "缺少 QQ 号，无法删除", "err");
+        try {
+          await api("/v1/agent/memory/" + encodeURIComponent(rowUserId) + "/" + encodeURIComponent(e.id), { method: "DELETE" });
+          show("memoryMsg", "已删除", "ok");
+          await loadMemoryPage(state.memoryPage);
+        } catch (err) { show("memoryMsg", "删除失败：" + err.message, "err"); }
+      });
+      rows.appendChild(tr);
+    });
+    const scope = userId ? "QQ " + userId : "全部 QQ";
+    document.getElementById("memoryPageInfo").textContent =
+      scope + " · 第 " + actualPage + " / " + totalPages + " 页，共 " + (Number(data.total) || 0) + " 条";
+    document.getElementById("memoryPrev").disabled = actualPage <= 1;
+    document.getElementById("memoryNext").disabled = actualPage >= totalPages;
+  } catch (e) {
+    state.memoryLoaded = false;
+    show("memoryMsg", "查询失败：" + e.message, "err");
+  }
+}
+
+document.getElementById("loadMemory").addEventListener("click", () => loadMemoryPage(1));
+document.getElementById("memoryUser").addEventListener("keydown", event => {
+  if (event.key === "Enter") loadMemoryPage(1);
+});
+document.getElementById("memoryPrev").addEventListener("click", () => loadMemoryPage(state.memoryPage - 1));
+document.getElementById("memoryNext").addEventListener("click", () => loadMemoryPage(state.memoryPage + 1));
+
+async function loadSessions() {
+  try {
+    const data = await api("/v1/agent/sessions");
+    const rows = document.getElementById("sessionRows");
+    const sessions = data.sessions || [];
+    if (!sessions.length) {
+      rows.innerHTML = "<tr><td colspan='5' class='meta'>没有活跃会话</td></tr>";
+      return;
+    }
+    rows.innerHTML = "";
+    sessions.forEach(s => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td><code>" + esc(s.key) + "</code></td>" +
+        "<td>" + esc(s.surface) + "</td>" +
+        "<td>" + esc(s.messages) + "</td>" +
+        "<td>" + (s.has_open_task ? "<span class='tag warn'>是</span>" : "否") + "</td>" +
+        "<td><button class='act'>查看</button></td>";
+      tr.querySelector("button").addEventListener("click", () => openSessionWindow(s.key));
+      rows.appendChild(tr);
+    });
+  } catch (e) {
+    show("sessionsMsg", "无法连接 Agent：" + e.message, "err");
+  }
+}
+
+async function openSessionWindow(sessionKey) {
+  const dialog = document.getElementById("sessionDialog");
+  const body = document.getElementById("sessionDialogBody");
+  const msg = document.getElementById("sessionDialogMsg");
+  document.getElementById("sessionDialogTitle").textContent = "当前窗口";
+  document.getElementById("sessionDialogHint").textContent = sessionKey;
+  msg.className = "msg";
+  msg.textContent = "";
+  body.innerHTML = "<p class='meta'>读取中...</p>";
+  dialog.showModal();
+  try {
+    const data = await api("/v1/agent/sessions/" + encodeURIComponent(sessionKey));
+    const parts = [];
+    if (data.summary) {
+      parts.push(
+        "<div class='sessionMessage system'><div class='sessionMessageHead'><strong>滚动摘要</strong></div>" +
+        "<div class='sessionMessageBody'>" + esc(data.summary) + "</div></div>"
+      );
+    }
+    if ((data.pinned_facts || []).length) {
+      parts.push(
+        "<div class='sessionFacts'><strong>已确认事实</strong><div class='meta'>" +
+        esc(data.pinned_facts.join("；")) + "</div></div>"
+      );
+    }
+    const messages = data.messages || [];
+    if (!messages.length) {
+      parts.push("<p class='meta'>这个窗口还没有消息。</p>");
+    } else {
+      parts.push("<div class='sessionMessages'>");
+      messages.forEach(message => {
+        const role = String(message.role || "");
+        const label = role === "user" ? "用户" : role === "assistant" ? "助手" : role;
+        const roleClass = role === "user" || role === "assistant" || role === "system" ? role : "system";
+        const time = message.ts
+          ? new Date(Number(message.ts) * 1000).toLocaleString("zh-CN", { hour12: false })
+          : "";
+        parts.push(
+          "<div class='sessionMessage " + roleClass + "'>" +
+            "<div class='sessionMessageHead'><strong>" + esc(label) + "</strong>" +
+            (message.pinned ? "<span class='tag warn'>首条固定</span>" : "") +
+            "<span class='meta'>" + esc(time) + "</span></div>" +
+            "<div class='sessionMessageBody'>" + esc(message.content) + "</div>" +
+          "</div>"
+        );
+      });
+      parts.push("</div>");
+    }
+    body.innerHTML = parts.join("");
+  } catch (e) {
+    body.innerHTML = "";
+    show("sessionDialogMsg", "读取窗口失败：" + e.message, "err");
+  }
+}
+
+document.getElementById("sessionDialogClose").addEventListener("click", () => {
+  document.getElementById("sessionDialog").close();
+});
+
+async function loadTasksView() {
+  try {
+    await loadConfig();
+    const data = await api("/v1/tasks");
+    const byName = {};
+    (data.tasks || []).forEach(t => { byName[t.name] = t; });
+    document.querySelectorAll("#taskRows tr").forEach(tr => {
+      const name = tr.querySelector(".name").value.trim();
+      const cell = tr.children[5];
+      if (byName[name]) cell.textContent = byName[name].last_run_status || "未运行";
+    });
+  } catch (e) { /* ignore */ }
+}
+
+document.getElementById("reloadTasks").addEventListener("click", loadTasksView);
+
+async function refresh() {
+  await loadStatus();
+  await loadSessions();
+}
+
+async function boot() {
+  try {
+    await loadConfig();
+    await loadModelConfig();
+    await loadTools();
+    await refresh();
+  } catch (e) {
+    show("overviewMsg", "初始化失败：" + e.message, "err");
+  }
+  setInterval(refresh, 10000);
+}
+
+boot();
+</script>
+</body>
+</html>

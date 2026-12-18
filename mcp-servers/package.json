@@ -1,0 +1,9 @@
+{
+  "name": "agent-qq-mcp-servers",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Locally installed MCP servers used by the agent.",
+  "dependencies": {
+    "@modelcontextprotocol/server-filesystem": "2026.8.31"
+  }
+}

@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="2048" viewBox="0 0 2048 2048">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#040814"/>
+      <stop offset="0.52" stop-color="#081627"/>
+      <stop offset="1" stop-color="#03101B"/>
+    </linearGradient>
+
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity="0.36"/>
+      <stop offset="0.42" stop-color="#0EA5E9" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="orbFill" cx="38%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#164E63" stop-opacity="0.78"/>
+      <stop offset="0.5" stop-color="#0B2238" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#040B16" stop-opacity="0.98"/>
+    </radialGradient>
+
+    <linearGradient id="petalA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A5F3FC" stop-opacity="0.92"/>
+      <stop offset="0.3" stop-color="#2DD4BF" stop-opacity="0.86"/>
+      <stop offset="0.72" stop-color="#0284C7" stop-opacity="0.66"/>
+      <stop offset="1" stop-color="#0F172A" stop-opacity="0.18"/>
+    </linearGradient>
+
+    <linearGradient id="petalB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#67E8F9" stop-opacity="0.72"/>
+      <stop offset="0.45" stop-color="#14B8A6" stop-opacity="0.44"/>
+      <stop offset="1" stop-color="#0B1E36" stop-opacity="0.12"/>
+    </linearGradient>
+
+    <linearGradient id="petalStroke" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ECFEFF"/>
+      <stop offset="0.38" stop-color="#5EEAD4"/>
+      <stop offset="1" stop-color="#0EA5E9" stop-opacity="0.25"/>
+    </linearGradient>
+
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.24" stop-color="#CFFAFE"/>
+      <stop offset="0.58" stop-color="#22D3EE"/>
+      <stop offset="1" stop-color="#0E7490" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="textFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.56" stop-color="#E0F2FE"/>
+      <stop offset="1" stop-color="#67E8F9"/>
+    </linearGradient>
+
+    <linearGradient id="barFill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity="0"/>
+      <stop offset="0.22" stop-color="#2DD4BF"/>
+      <stop offset="0.5" stop-color="#7DD3FC"/>
+      <stop offset="0.78" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#14B8A6" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="dots" width="56" height="56" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.8" fill="#7DD3FC" opacity="0.32"/>
+    </pattern>
+
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="20" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="softGlow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="textGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16" result="blur"/>
+      <feFlood flood-color="#22D3EE" flood-opacity="0.28"/>
+      <feComposite in2="blur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <clipPath id="orbClip">
+      <circle cx="0" cy="0" r="368"/>
+    </clipPath>
+  </defs>
+
+  <rect width="2048" height="2048" fill="url(#bg)"/>
+  <rect width="2048" height="2048" fill="url(#dots)" opacity="0.38"/>
+  <circle cx="1024" cy="704" r="850" fill="url(#halo)"/>
+
+  <g fill="none" stroke="#67E8F9" opacity="0.2">
+    <circle cx="1024" cy="704" r="470" stroke-width="2"/>
+    <circle cx="1024" cy="704" r="560" stroke-width="2" stroke-dasharray="6 18"/>
+    <circle cx="1024" cy="704" r="690" stroke-width="1.5" stroke-dasharray="2 24"/>
+  </g>
+
+  <g transform="translate(1024 704)">
+    <circle r="406" fill="none" stroke="#5EEAD4" stroke-width="3" opacity="0.42"/>
+    <circle r="384" fill="url(#orbFill)" stroke="#7DD3FC" stroke-opacity="0.55" stroke-width="3"/>
+
+    <g clip-path="url(#orbClip)">
+      <circle r="440" fill="none" stroke="#22D3EE" stroke-opacity="0.28" stroke-width="2"/>
+      <circle cx="-112" cy="-132" r="170" fill="#2DD4BF" opacity="0.09"/>
+      <circle cx="152" cy="126" r="190" fill="#0EA5E9" opacity="0.1"/>
+    </g>
+
+    <g fill="none" stroke="#67E8F9" stroke-width="3" opacity="0.34">
+      <polygon points="0,-288 249.4,-144 249.4,144 0,288 -249.4,144 -249.4,-144"/>
+      <path d="M0 0 L0 -288 M0 0 L249.4 -144 M0 0 L249.4 144 M0 0 L0 288 M0 0 L-249.4 144 M0 0 L-249.4 -144"/>
+    </g>
+
+    <g filter="url(#glow)">
+      <g transform="rotate(30)" fill="url(#petalB)" stroke="url(#petalStroke)" stroke-width="6" opacity="0.74">
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(60)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(120)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(180)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(240)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(300)"/>
+      </g>
+
+      <g fill="url(#petalA)" stroke="url(#petalStroke)" stroke-width="7" opacity="0.92">
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(60)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(120)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(180)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(240)"/>
+        <path d="M 0 -38 C -66 -96 -160 -112 -181 -202 C -204 -296 -119 -354 0 -336 C 119 -354 204 -296 181 -202 C 160 -112 66 -96 0 -38 Z" transform="rotate(300)"/>
+      </g>
+    </g>
+
+    <g fill="#ECFEFF">
+      <circle cx="0" cy="-288" r="10"/>
+      <circle cx="249.4" cy="-144" r="10"/>
+      <circle cx="249.4" cy="144" r="10"/>
+      <circle cx="0" cy="288" r="10"/>
+      <circle cx="-249.4" cy="144" r="10"/>
+      <circle cx="-249.4" cy="-144" r="10"/>
+    </g>
+
+    <g filter="url(#softGlow)">
+      <circle r="58" fill="#062033" stroke="#67E8F9" stroke-width="4"/>
+      <circle r="46" fill="url(#core)"/>
+      <circle r="20" fill="#FFFFFF"/>
+    </g>
+  </g>
+
+  <g filter="url(#textGlow)">
+    <text x="1030" y="1570" text-anchor="middle"
+      font-family="Bahnschrift, 'Segoe UI', Arial, sans-serif"
+      font-size="392" font-weight="700" letter-spacing="26"
+      fill="url(#textFill)">GPT</text>
+  </g>
+
+  <rect x="654" y="1642" width="740" height="16" rx="8" fill="url(#barFill)" filter="url(#softGlow)"/>
+
+  <g fill="none" stroke="#7DD3FC" stroke-width="2" opacity="0.35">
+    <path d="M 204 1728 H 420"/>
+    <path d="M 1628 1728 H 1844"/>
+  </g>
+
+  <text x="1024" y="1744" text-anchor="middle"
+    font-family="'Segoe UI', Arial, sans-serif"
+    font-size="42" font-weight="600" letter-spacing="11"
+    fill="#BAE6FD" opacity="0.86">GENERATIVE PRE-TRAINED TRANSFORMER</text>
+
+  <g fill="#5EEAD4" opacity="0.72">
+    <circle cx="1024" cy="1860" r="5"/>
+    <circle cx="992" cy="1860" r="3" opacity="0.6"/>
+    <circle cx="1056" cy="1860" r="3" opacity="0.6"/>
+  </g>
+</svg>

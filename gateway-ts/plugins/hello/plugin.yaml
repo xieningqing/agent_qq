@@ -1,0 +1,4 @@
+name: hello
+version: 0.1.0
+entry: index.mjs
+description: 示例插件，演示热插拔工具的注册方式

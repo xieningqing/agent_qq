@@ -1,0 +1,10 @@
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/gateway.Dockerfile
+      target: control
+    environment:
+      ENABLE_DOCKER_CONTROLS: "true"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

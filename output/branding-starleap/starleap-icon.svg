@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06102B"/>
+      <stop offset="0.54" stop-color="#101C50"/>
+      <stop offset="1" stop-color="#2D176A"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#22D3EE" stop-opacity="0.36"/>
+      <stop offset="0.46" stop-color="#6366F1" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#06102B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#22D3EE"/>
+      <stop offset="0.52" stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="star" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="0.48" stop-color="#A5F3FC"/>
+      <stop offset="1" stop-color="#C4B5FD"/>
+    </linearGradient>
+    <pattern id="dots" width="54" height="54" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.8" fill="#93C5FD" opacity="0.32"/>
+    </pattern>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="22" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="tileClip">
+      <rect width="1024" height="1024" rx="224"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+  <g clip-path="url(#tileClip)">
+    <rect width="1024" height="1024" fill="url(#dots)" opacity="0.34"/>
+    <circle cx="512" cy="512" r="620" fill="url(#halo)"/>
+    <circle cx="120" cy="100" r="280" fill="#22D3EE" opacity="0.14"/>
+    <circle cx="918" cy="872" r="350" fill="#7C3AED" opacity="0.24"/>
+    <circle cx="512" cy="512" r="432" fill="none" stroke="#93C5FD" stroke-width="2" opacity="0.14"/>
+    <circle cx="512" cy="512" r="512" fill="none" stroke="#93C5FD" stroke-width="2" stroke-dasharray="4 20" opacity="0.17"/>
+
+    <g transform="translate(512 518) scale(1.42)">
+      <circle r="158" fill="none" stroke="url(#ring)" stroke-width="50" stroke-linecap="round"
+        stroke-dasharray="745 248" transform="rotate(-15)"/>
+      <circle r="206" fill="none" stroke="#A5F3FC" stroke-width="3" stroke-linecap="round"
+        stroke-dasharray="10 20" opacity="0.46" transform="rotate(-15)"/>
+      <path d="M 94 -214 C 102 -148 144 -106 204 -98 C 144 -90 102 -48 94 18 C 86 -48 44 -90 -16 -98 C 44 -106 86 -148 94 -214 Z"
+        fill="url(#star)" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round" filter="url(#glow)"/>
+      <path d="M -126 84 C -122 104 -108 118 -88 122 C -108 126 -122 140 -126 160 C -130 140 -144 126 -164 122 C -144 118 -130 104 -126 84 Z"
+        fill="#A5F3FC" opacity="0.9" filter="url(#soft)"/>
+      <circle cx="-170" cy="-28" r="9" fill="#67E8F9" opacity="0.9"/>
+      <circle cx="146" cy="150" r="7" fill="#C4B5FD" opacity="0.9"/>
+    </g>
+
+    <rect x="22" y="22" width="980" height="980" rx="206" fill="none" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="3"/>
+  </g>
+</svg>

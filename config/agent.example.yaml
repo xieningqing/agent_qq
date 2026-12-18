@@ -1,0 +1,36 @@
+service:
+  host: 127.0.0.1
+  port: 8000
+  log_level: info
+  # 所有 /v1 接口的共享口令。留空表示不校验（仅在只绑回环时可接受）。
+  auth_token: ""
+
+llm:
+  provider: openai
+  base_url: https://api.openai.com/v1
+  api_key: ""
+  model: gpt-4o-mini
+  temperature: 0.3
+  max_tokens: 1024
+  # Optional multi-model storage used by the admin page. When present,
+  # default_model selects the channel/model copied into the fields above.
+  default_model: ""
+  channels: []
+  models: []
+
+gateway:
+  base_url: http://127.0.0.1:8002
+  timeout_ms: 30000
+
+memory:
+  enabled: true
+  max_entries: 200
+  max_inject_tokens: 4000
+  store_path: data/memory
+
+context:
+  max_messages: 20
+  max_tokens: 6000
+  summary_target_tokens: 300
+  private_idle_seconds: 1800
+  group_idle_seconds: 600
